@@ -3,7 +3,11 @@ import type { SftpSession } from "./session";
 import { lstat, missing } from "./metadata";
 
 /** Exclusive creation interoperates with the POSIX and PowerShell marker format. Never steal locks. */
-export async function withWriteLock<T>(session: SftpSession, path: string, operation: () => Promise<T>): Promise<T> {
+export async function withWriteLock<T>(
+	session: SftpSession,
+	path: string,
+	operation: () => Promise<T>,
+): Promise<T> {
 	const marker = `${path}.omp-lock`;
 	const token = Buffer.from(crypto.randomUUID());
 	let handle: Buffer;
@@ -23,7 +27,10 @@ export async function withWriteLock<T>(session: SftpSession, path: string, opera
 				const reader = await session.call(() => session.api.open(marker, "r", {}), true);
 				try {
 					const bytes = Buffer.alloc(token.length + 1);
-					const count = await session.call(() => session.api.read(reader, bytes, 0, bytes.length, 0), true);
+					const count = await session.call(
+						() => session.api.read(reader, bytes, 0, bytes.length, 0),
+						true,
+					);
 					owned = count === token.length && bytes.subarray(0, count).equals(token);
 				} finally {
 					await session.call(() => session.api.close(reader), true);

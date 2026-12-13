@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { LineFrames, MAX_FRAME } from "../../utils/line-frames";
+import { packageRootURL } from "../../utils/package-root";
 import { responseSchema } from "../../contracts/worker-responses";
 import type { Operation } from "../../contracts/worker-schema";
 import type { SSHClient, SSHCallOptions } from "../../contracts/worker";
@@ -24,11 +25,14 @@ export class SSHWorkerClient implements SSHClient {
 
 	#start(): ChildProcessWithoutNullStreams {
 		if (this.#child) return this.#child;
-		const packageURL = import.meta.resolve("@obsasiyo/agent-ssh");
-		const worker = this.options.worker ?? new URL("./worker.ts", packageURL);
+		const worker = this.options.worker ?? new URL("src/worker.ts", packageRootURL);
 		const child = spawn(
 			this.options.bun ?? process.env.AGENT_SSH_BUN ?? "bun",
-			["--tsconfig-override", fileURLToPath(new URL("./tsconfig.json", packageURL)), fileURLToPath(worker)],
+			[
+				"--tsconfig-override",
+				fileURLToPath(new URL("tsconfig.json", packageRootURL)),
+				fileURLToPath(worker),
+			],
 			{ stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
 		);
 		this.#child = child;
@@ -67,7 +71,10 @@ export class SSHWorkerClient implements SSHClient {
 			if (message.type === "result") pending.resolve(message.result);
 			else
 				pending.reject(
-					Object.assign(new Error(message.error.message), { name: message.error.name, code: message.error.code }),
+					Object.assign(new Error(message.error.message), {
+						name: message.error.name,
+						code: message.error.code,
+					}),
 				);
 		});
 		child.stdout.setEncoding("utf8");
@@ -85,9 +92,12 @@ export class SSHWorkerClient implements SSHClient {
 		child.stdin.on("error", error => fail(error));
 		child.on("error", error =>
 			fail(
-				new Error(`Cannot start the SSH worker. Install Bun >=1.4.4 or set AGENT_SSH_BUN. ${error.message}`, {
-					cause: error,
-				}),
+				new Error(
+					`Cannot start the SSH worker. Install Bun >=1.4.4 or set AGENT_SSH_BUN. ${error.message}`,
+					{
+						cause: error,
+					},
+				),
 			),
 		);
 		child.on("close", (code, signal) => {
@@ -117,23 +127,34 @@ export class SSHWorkerClient implements SSHClient {
 		if (!Number.isFinite(timeout) || timeout < 1 || timeout > 300000)
 			throw new RangeError("SSH timeout must be 1–300000 ms");
 		const id = randomUUID();
-		const line = JSON.stringify({ type: "call", id, op, params, cwd: options.cwd ?? process.cwd() });
+		const line = JSON.stringify({
+			type: "call",
+			id,
+			op,
+			params,
+			cwd: options.cwd ?? process.cwd(),
+		});
 		if (line.length > MAX_FRAME) throw new Error("SSH request exceeds the worker frame limit");
 		const child = this.#start();
 		const { promise, resolve, reject } = Promise.withResolvers<unknown>();
 		const abort = () =>
 			this.#cancel(
 				id,
-				Object.assign(new Error("SSH operation cancelled; remote effects may already have occurred"), {
-					name: "AbortError",
-				}),
+				Object.assign(
+					new Error("SSH operation cancelled; remote effects may already have occurred"),
+					{
+						name: "AbortError",
+					},
+				),
 			);
 		const timer = setTimeout(
 			() =>
 				this.#cancel(
 					id,
 					Object.assign(
-						new Error("SSH worker response deadline exceeded; remote effects may already have occurred"),
+						new Error(
+							"SSH worker response deadline exceeded; remote effects may already have occurred",
+						),
 						{ name: "TimeoutError" },
 					),
 				),

@@ -14,13 +14,17 @@ export interface OwnerPrivateDirStat {
  * with no group/other access. Returns `null` when the directory is safe to use.
  * Pure so the rejection matrix is testable without root.
  */
-export function ownerPrivateDirError(stat: OwnerPrivateDirStat, expectedUid: number | undefined): string | null {
+export function ownerPrivateDirError(
+	stat: OwnerPrivateDirStat,
+	expectedUid: number | undefined,
+): string | null {
 	if (stat.isSymlink) return "is a symlink";
 	if (!stat.isDir) return "is not a directory";
 	if (expectedUid !== undefined && stat.uid !== expectedUid) {
 		return `is owned by uid ${stat.uid}, not ${expectedUid}`;
 	}
-	if ((stat.mode & 0o777) !== 0o700) return `must be mode 0700, got ${(stat.mode & 0o777).toString(8)}`;
+	if ((stat.mode & 0o777) !== 0o700)
+		return `must be mode 0700, got ${(stat.mode & 0o777).toString(8)}`;
 	return null;
 }
 
@@ -43,7 +47,10 @@ export function assertOwnerPrivateDir(dir: string, label: string): void {
 	const uid = process.getuid?.();
 	let fd: number;
 	try {
-		fd = fs.openSync(dir, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_DIRECTORY);
+		fd = fs.openSync(
+			dir,
+			fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_DIRECTORY,
+		);
 	} catch (err) {
 		const code = (err as NodeJS.ErrnoException).code;
 		// O_NOFOLLOW rejects a symlinked final component; kernels report it as

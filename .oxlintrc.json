@@ -1,0 +1,21 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc"],
+	"categories": { "correctness": "error" },
+	"rules": {
+		"eslint/prefer-const": "error",
+		"eslint/no-unused-vars": [
+			"error",
+			{
+				"argsIgnorePattern": "^_",
+				"varsIgnorePattern": "^_",
+				"caughtErrorsIgnorePattern": "^_",
+				"destructuredArrayIgnorePattern": "^_"
+			}
+		],
+		"eslint/no-unused-private-class-members": "error",
+		"eslint/no-eval": "error",
+		"eslint/no-control-regex": "off"
+	},
+	"ignorePatterns": ["node_modules/**", "dist/**", "coverage/**"]
+}

@@ -37,9 +37,12 @@ describe("SSH probe recovery", () => {
 		["", `dotfile noise\n${TRANSFER_PROBE_MARKER}Darwin\n`, "Darwin\n"],
 		[`${TRANSFER_PROBE_MARKER}Linux`, `${TRANSFER_PROBE_MARKER}stale`, "Linux"],
 		["noise", "more noise", null],
-	])("prefers a transfer marker in stdout but can recover from stderr (#3722), stdout %s", (stdout, stderr, tail) => {
-		expect(findProbeMarker(stdout, stderr, TRANSFER_PROBE_MARKER)).toBe(tail);
-	});
+	])(
+		"prefers a transfer marker in stdout but can recover from stderr (#3722), stdout %s",
+		(stdout, stderr, tail) => {
+			expect(findProbeMarker(stdout, stderr, TRANSFER_PROBE_MARKER)).toBe(tail);
+		},
+	);
 
 	it.each([
 		["Linux", "linux"],
@@ -66,4 +69,59 @@ describe("SSH probe recovery", () => {
 			expect(parsed?.transferShell).toBe(expected);
 		},
 	);
+});
+
+describe("cached host metadata normalization", () => {
+	it("normalizes legacy OS and shell values without losing verified capabilities", () => {
+		expect(
+			parseHostInfo({
+				version: 3,
+				os: " Darwin ",
+				shell: "/bin/ZSH",
+				transferShell: "zsh",
+				compatShell: "sh",
+				compatEnabled: true,
+				extension: "ignored",
+			}),
+		).toEqual({
+			version: 3,
+			os: "macos",
+			shell: "zsh",
+			transferShell: "zsh",
+			compatShell: "sh",
+			compatEnabled: true,
+		});
+	});
+
+	it.each([null, undefined, false, 0, "linux"])("rejects non-object cache roots: %s", value => {
+		expect(parseHostInfo(value)).toBeNull();
+	});
+
+	it.each([
+		[{}],
+		[[]],
+		[
+			{
+				version: "4",
+				os: 42,
+				shell: "/bin/tcsh",
+				transferShell: "fish",
+				compatShell: "powershell",
+				compatEnabled: "true",
+			},
+		],
+	])("defaults invalid fields without inventing shell capabilities", value => {
+		expect(parseHostInfo(value)).toEqual({
+			version: 0,
+			os: "unknown",
+			shell: "unknown",
+			transferShell: undefined,
+			compatShell: undefined,
+			compatEnabled: false,
+		});
+	});
+
+	it.each([NaN, Infinity, -Infinity])("preserves non-current numeric versions: %s", version => {
+		expect(parseHostInfo({ version })?.version).toBe(version);
+	});
 });

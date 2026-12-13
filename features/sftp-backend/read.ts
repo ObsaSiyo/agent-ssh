@@ -39,11 +39,16 @@ export async function readBytes(
 		await session.call(() => pipeline(source, sink, { signal: session.signal }));
 	} catch (error) {
 		if (missing(error))
-			throw Object.assign(new Error(`SFTP file does not exist: ${path}`, { cause: error }), { code: "ENOENT" });
+			throw Object.assign(new Error(`SFTP file does not exist: ${path}`, { cause: error }), {
+				code: "ENOENT",
+			});
 		throw error;
 	}
 	const bytes = chunks.flush() ?? new Uint8Array(0);
-	return { bytes: bytes.length > maxBytes ? bytes.subarray(0, maxBytes) : bytes, truncated: bytes.length > maxBytes };
+	return {
+		bytes: bytes.length > maxBytes ? bytes.subarray(0, maxBytes) : bytes,
+		truncated: bytes.length > maxBytes,
+	};
 }
 
 export async function download(
@@ -56,7 +61,9 @@ export async function download(
 	if (!stats.isFile()) throw new Error("SFTP downloads require a regular file");
 	const meter = progressMeter(options, stats.size);
 	await session.call(() =>
-		pipeline(session.stream.createReadStream(path), meter.stream, destination, { signal: session.signal }),
+		pipeline(session.stream.createReadStream(path), meter.stream, destination, {
+			signal: session.signal,
+		}),
 	);
 	return meter.result();
 }

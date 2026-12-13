@@ -42,16 +42,19 @@ describe("SSH connection diagnostics", () => {
 		expect(await operation(target).catch(error => error)).toBe(failure);
 	});
 
-	it.each(failures)("does not hide a failed probe behind shell fallback: %s", async (stderr, kind) => {
-		const cause = new ptree.NonZeroExitError(255, stderr);
-		const exec = vi
-			.spyOn(ptree, "exec")
-			.mockResolvedValue({ exitCode: 255, stderr, stdout: "", ok: false, exitError: cause });
-		const error = await probeHostInfo(target).catch(error => error);
-		expect(error).toBeInstanceOf(SSHConnectionError);
-		expect(error).toMatchObject({ kind, host: target.name, stderr, exitCode: 255, cause });
-		expect(exec).toHaveBeenCalledTimes(1);
-	});
+	it.each(failures)(
+		"does not hide a failed probe behind shell fallback: %s",
+		async (stderr, kind) => {
+			const cause = new ptree.NonZeroExitError(255, stderr);
+			const exec = vi
+				.spyOn(ptree, "exec")
+				.mockResolvedValue({ exitCode: 255, stderr, stdout: "", ok: false, exitError: cause });
+			const error = await probeHostInfo(target).catch(error => error);
+			expect(error).toBeInstanceOf(SSHConnectionError);
+			expect(error).toMatchObject({ kind, host: target.name, stderr, exitCode: 255, cause });
+			expect(exec).toHaveBeenCalledTimes(1);
+		},
+	);
 
 	it.skipIf(process.platform === "win32").each(failures)(
 		"classifies transfer failure without losing stderr: %s",
@@ -61,39 +64,49 @@ describe("SSH connection diagnostics", () => {
 				"--fixture",
 				`printf '%s' ${quotePosixArgument(stderr)} >&2; exit 255`,
 			]);
-			const error = await readRemoteFile(target, "/missing", { maxBytes: 64 }).catch(error => error);
+			const error = await readRemoteFile(target, "/missing", { maxBytes: 64 }).catch(
+				error => error,
+			);
 			expect(error).toBeInstanceOf(SSHConnectionError);
 			expect(error).toMatchObject({ kind, host: target.name, stderr, exitCode: 255 });
 			expect(error.cause).toBeInstanceOf(ptree.NonZeroExitError);
 		},
 	);
 
-	it.skipIf(process.platform === "win32")("distinguishes a transfer timeout from explicit cancellation", async () => {
-		fakeSshTransport(() => "/tmp");
-		vi.spyOn(sshCommand, "buildRemoteCommand").mockResolvedValue(["--fixture", "sleep 10"]);
-		const timedOut = await readRemoteFile(target, "/file", { maxBytes: 64, timeoutMs: 20 }).catch(error => error);
-		expect(timedOut).toBeInstanceOf(SSHConnectionError);
-		expect(timedOut.kind).toBe("timeout");
-		const cancelled = await readRemoteFile(target, "/file", {
-			maxBytes: 64,
-			signal: AbortSignal.abort(new Error("user cancelled")),
-		}).catch(error => error);
-		expect(cancelled).not.toBeInstanceOf(SSHConnectionError);
-		expect(cancelled).toBeInstanceOf(Error);
-		expect(cancelled.message).toContain("user cancelled");
-	});
+	it.skipIf(process.platform === "win32")(
+		"distinguishes a transfer timeout from explicit cancellation",
+		async () => {
+			fakeSshTransport(() => "/tmp");
+			vi.spyOn(sshCommand, "buildRemoteCommand").mockResolvedValue(["--fixture", "sleep 10"]);
+			const timedOut = await readRemoteFile(target, "/file", { maxBytes: 64, timeoutMs: 20 }).catch(
+				error => error,
+			);
+			expect(timedOut).toBeInstanceOf(SSHConnectionError);
+			expect(timedOut.kind).toBe("timeout");
+			const cancelled = await readRemoteFile(target, "/file", {
+				maxBytes: 64,
+				signal: AbortSignal.abort(new Error("user cancelled")),
+			}).catch(error => error);
+			expect(cancelled).not.toBeInstanceOf(SSHConnectionError);
+			expect(cancelled).toBeInstanceOf(Error);
+			expect(cancelled.message).toContain("user cancelled");
+		},
+	);
 
-	it.skipIf(process.platform === "win32")("preserves remote file permission errors as process errors", async () => {
-		fakeSshTransport(() => "/tmp");
-		vi.spyOn(sshCommand, "buildRemoteCommand").mockResolvedValue([
-			"--fixture",
-			"printf 'Permission denied to file' >&2; exit 1",
-		]);
-		const error = await readRemoteFile(target, "/file", { maxBytes: 64 }).catch(error => error);
-		expect(error).toBeInstanceOf(ptree.NonZeroExitError);
-		expect(error).not.toBeInstanceOf(SSHConnectionError);
-		expect(error.stderr).toBe("Permission denied to file");
-	});
+	it.skipIf(process.platform === "win32")(
+		"preserves remote file permission errors as process errors",
+		async () => {
+			fakeSshTransport(() => "/tmp");
+			vi.spyOn(sshCommand, "buildRemoteCommand").mockResolvedValue([
+				"--fixture",
+				"printf 'Permission denied to file' >&2; exit 1",
+			]);
+			const error = await readRemoteFile(target, "/file", { maxBytes: 64 }).catch(error => error);
+			expect(error).toBeInstanceOf(ptree.NonZeroExitError);
+			expect(error).not.toBeInstanceOf(SSHConnectionError);
+			expect(error.stderr).toBe("Permission denied to file");
+		},
+	);
 
 	it("reports a missing SSH executable without misclassifying a remote file", async () => {
 		fakeSshTransport(() => "/tmp");

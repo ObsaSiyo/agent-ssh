@@ -18,7 +18,10 @@ export interface SSHClient {
 }
 export interface SSHWorkerDependencies {
 	readSSHConfigFile(path: string): Promise<{
-		hosts?: Record<string, Pick<SSHConnectionTarget, "host" | "username" | "port" | "keyPath" | "compat">>;
+		hosts?: Record<
+			string,
+			Pick<SSHConnectionTarget, "host" | "username" | "port" | "keyPath" | "compat">
+		>;
 	}>;
 	readRemoteFile: RemoteFileBackend["read"];
 	writeRemoteFile: RemoteFileBackend["write"];

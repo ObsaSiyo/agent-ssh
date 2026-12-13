@@ -20,12 +20,16 @@ var LineFrames = class {
       this.#buffer = this.#buffer.slice(end + 1);
       this.consume(JSON.parse(line));
     }
-    if (this.#buffer.length > MAX_FRAME) throw new Error("SSH worker frame exceeds 4 MiB characters");
+    if (this.#buffer.length > MAX_FRAME)
+      throw new Error("SSH worker frame exceeds 4 MiB characters");
   }
   finish() {
     if (this.#buffer.length) throw new Error("SSH worker ended with an incomplete frame");
   }
 };
+
+// utils/package-root.ts
+var packageRootURL = new URL("../", import.meta.url);
 
 // contracts/worker-responses.ts
 import { z } from "zod";
@@ -59,11 +63,14 @@ var SSHWorkerClient = class {
   #closed = false;
   #start() {
     if (this.#child) return this.#child;
-    const packageURL = import.meta.resolve("@obsasiyo/agent-ssh");
-    const worker = this.options.worker ?? new URL("./worker.ts", packageURL);
+    const worker = this.options.worker ?? new URL("src/worker.ts", packageRootURL);
     const child = spawn(
       this.options.bun ?? process.env.AGENT_SSH_BUN ?? "bun",
-      ["--tsconfig-override", fileURLToPath(new URL("./tsconfig.json", packageURL)), fileURLToPath(worker)],
+      [
+        "--tsconfig-override",
+        fileURLToPath(new URL("tsconfig.json", packageRootURL)),
+        fileURLToPath(worker)
+      ],
       { stdio: ["pipe", "pipe", "pipe"], windowsHide: true }
     );
     this.#child = child;
@@ -102,7 +109,10 @@ var SSHWorkerClient = class {
       if (message.type === "result") pending.resolve(message.result);
       else
         pending.reject(
-          Object.assign(new Error(message.error.message), { name: message.error.name, code: message.error.code })
+          Object.assign(new Error(message.error.message), {
+            name: message.error.name,
+            code: message.error.code
+          })
         );
     });
     child.stdout.setEncoding("utf8");
@@ -121,9 +131,12 @@ var SSHWorkerClient = class {
     child.on(
       "error",
       (error) => fail(
-        new Error(`Cannot start the SSH worker. Install Bun >=1.4.4 or set AGENT_SSH_BUN. ${error.message}`, {
-          cause: error
-        })
+        new Error(
+          `Cannot start the SSH worker. Install Bun >=1.4.4 or set AGENT_SSH_BUN. ${error.message}`,
+          {
+            cause: error
+          }
+        )
       )
     );
     child.on("close", (code, signal) => {
@@ -153,21 +166,32 @@ ${stderr}` : ""}`
     if (!Number.isFinite(timeout) || timeout < 1 || timeout > 3e5)
       throw new RangeError("SSH timeout must be 1\u2013300000 ms");
     const id2 = randomUUID();
-    const line = JSON.stringify({ type: "call", id: id2, op, params, cwd: options.cwd ?? process.cwd() });
+    const line = JSON.stringify({
+      type: "call",
+      id: id2,
+      op,
+      params,
+      cwd: options.cwd ?? process.cwd()
+    });
     if (line.length > MAX_FRAME) throw new Error("SSH request exceeds the worker frame limit");
     const child = this.#start();
     const { promise, resolve, reject } = Promise.withResolvers();
     const abort = () => this.#cancel(
       id2,
-      Object.assign(new Error("SSH operation cancelled; remote effects may already have occurred"), {
-        name: "AbortError"
-      })
+      Object.assign(
+        new Error("SSH operation cancelled; remote effects may already have occurred"),
+        {
+          name: "AbortError"
+        }
+      )
     );
     const timer = setTimeout(
       () => this.#cancel(
         id2,
         Object.assign(
-          new Error("SSH worker response deadline exceeded; remote effects may already have occurred"),
+          new Error(
+            "SSH worker response deadline exceeded; remote effects may already have occurred"
+          ),
           { name: "TimeoutError" }
         )
       ),

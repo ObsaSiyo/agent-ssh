@@ -7,5 +7,15 @@ export { buildSshTarget } from "./target";
 export { sshTargetKey } from "./target-key";
 export { posixCksum, PosixChecksum } from "./checksum";
 export { quotePosixArgument } from "./shell-quote";
-export { assertOwnerPrivateDir, ownerPrivateDirError, type OwnerPrivateDirStat } from "./owner-private-dir";
+export {
+	assertOwnerPrivateDir,
+	ownerPrivateDirError,
+	type OwnerPrivateDirStat,
+} from "./owner-private-dir";
 export { LineFrames, MAX_FRAME } from "./line-frames";
+export {
+	DIRECTORY_MAX_BYTES,
+	readDirectoryListing,
+	sortDirectoryEntries,
+} from "./directory-listing";
+export { packageRootURL } from "./package-root";

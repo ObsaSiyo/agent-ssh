@@ -41,7 +41,10 @@ export class RemoteFileBusyError extends Error {
 
 export class RemoteAtomicWriteUnsupportedError extends Error {
 	constructor(options?: ErrorOptions) {
-		super("The SFTP server does not support atomic replacement; no non-atomic fallback was attempted", options);
+		super(
+			"The SFTP server does not support atomic replacement; no non-atomic fallback was attempted",
+			options,
+		);
 		this.name = "RemoteAtomicWriteUnsupportedError";
 	}
 }

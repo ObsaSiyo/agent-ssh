@@ -1,6 +1,6 @@
 # SSH feature documentation
 
-The public API and composition point is [index.ts](../index.ts). Import it rather than constructing feature dependencies in callers.
+The public API and composition point is [src/index.ts](../src/index.ts). Import it rather than constructing feature dependencies in callers.
 
 ## Features
 
@@ -13,7 +13,7 @@ The public API and composition point is [index.ts](../index.ts). Import it rathe
 - [SFTP backend](sftp-backend.md): shell-independent transfers, Node streams, progress, and optional atomic replacement.
 - [Command execution](command-execution.md): bounded native-shell output without command retries.
 - [Worker](worker.md): managed Bun execution, request transport, and operation dispatch.
-- [Adapters](adapters.md): injected omp/pi tool registration, composed by root `extensions.ts`.
+- [Adapters](adapters.md): injected omp/pi tool registration, composed by `src/extensions.ts`.
 
 ## Dependency rules
 

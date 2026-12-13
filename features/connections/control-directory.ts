@@ -30,7 +30,8 @@ const MUX_TEMP_SUFFIX_BYTES = 1 + 16;
  */
 export function controlPathFitsBudget(controlDir: string, platform: SshPlatform): boolean {
 	const sunPathLimit = platform === "darwin" ? 104 : 108;
-	const worstCase = Buffer.byteLength(controlDir) + 1 + CONTROL_SOCKET_NAME_BYTES + MUX_TEMP_SUFFIX_BYTES;
+	const worstCase =
+		Buffer.byteLength(controlDir) + 1 + CONTROL_SOCKET_NAME_BYTES + MUX_TEMP_SUFFIX_BYTES;
 	return worstCase < sunPathLimit;
 }
 
@@ -72,7 +73,8 @@ export function resolveSshControlDir(opts: {
 	tmpBase?: string;
 }): ControlDirChoice {
 	const { canonicalDir, platform, uid, tmpBase } = opts;
-	if (!supportsSshControlMaster(platform) || uid === undefined) return { dir: canonicalDir, shared: false };
+	if (!supportsSshControlMaster(platform) || uid === undefined)
+		return { dir: canonicalDir, shared: false };
 	if (controlPathFitsBudget(canonicalDir, platform)) return { dir: canonicalDir, shared: false };
 	return { dir: sshControlFallbackDir(canonicalDir, uid, tmpBase), shared: true };
 }

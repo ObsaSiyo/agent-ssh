@@ -29,7 +29,11 @@ const TRANSFER_SHELL_CANDIDATES = ["sh", "bash", "zsh"] as const;
  *
  * Returns `null` when no marker line is found in either stream.
  */
-export function extractProbePayload(stdout: string, stderr: string, marker = HOST_PROBE_MARKER): string | null {
+export function extractProbePayload(
+	stdout: string,
+	stderr: string,
+	marker = HOST_PROBE_MARKER,
+): string | null {
 	for (const blob of [stdout, stderr]) {
 		if (!blob) continue;
 		for (const line of blob.split("\n")) {
@@ -66,14 +70,23 @@ export function osFromUname(value: string): SSHHostOs | undefined {
 	const uname = value.toLowerCase();
 	if (uname.includes("darwin")) return "macos";
 	if (uname.includes("linux") || uname.includes("gnu")) return "linux";
-	if (uname.includes("mingw") || uname.includes("msys") || uname.includes("cygwin") || uname.includes("windows")) {
+	if (
+		uname.includes("mingw") ||
+		uname.includes("msys") ||
+		uname.includes("cygwin") ||
+		uname.includes("windows")
+	) {
 		return "windows";
 	}
 	return undefined;
 }
 
 /** Run one probe command on `host`. `signal` covers building the command and the ssh process itself. */
-async function runProbe(host: SSHConnectionTarget, command: string, signal?: AbortSignal): Promise<SshCaptureResult> {
+async function runProbe(
+	host: SSHConnectionTarget,
+	command: string,
+	signal?: AbortSignal,
+): Promise<SshCaptureResult> {
 	return runSshCaptureSync(await buildRemoteCommand(host, command, { signal }), undefined, signal);
 }
 
@@ -95,7 +108,10 @@ async function probeTransferShell(
 	return { shell: undefined, uname: "" };
 }
 
-async function probeWindowsPowerShell(host: SSHConnectionTarget, signal?: AbortSignal): Promise<boolean> {
+async function probeWindowsPowerShell(
+	host: SSHConnectionTarget,
+	signal?: AbortSignal,
+): Promise<boolean> {
 	const script =
 		"if ([Environment]::OSVersion.Platform -eq 'Win32NT') { [Console]::Write('PI_WINDOWS_OK') } else { exit 1 }";
 	const result = await runProbe(host, buildPowerShellCommand(script), signal);
@@ -107,7 +123,10 @@ async function probeWindowsPowerShell(host: SSHConnectionTarget, signal?: AbortS
  * Detect `host`'s OS, shell and transfer shell. `signal` stops the probe between and during its ssh commands;
  * nothing is cached or persisted unless every command ran to completion.
  */
-export async function probeHostInfo(host: SSHConnectionTarget, signal?: AbortSignal): Promise<SSHHostInfo> {
+export async function probeHostInfo(
+	host: SSHConnectionTarget,
+	signal?: AbortSignal,
+): Promise<SSHHostInfo> {
 	const command = `echo "${HOST_PROBE_MARKER}$OSTYPE|$SHELL|$BASH_VERSION" 2>/dev/null || echo "${HOST_PROBE_MARKER}%OS%|%COMSPEC%|"`;
 	const result = await runProbe(host, command, signal);
 	checkProbeConnection(host, result);
@@ -214,7 +233,8 @@ export async function probeHostInfo(host: SSHConnectionTarget, signal?: AbortSig
 	} else if (os === "windows" && shell === "sh") {
 		compatShell = "sh";
 	}
-	const compatEnabled = host.compat === false ? false : os === "windows" && compatShell !== undefined;
+	const compatEnabled =
+		host.compat === false ? false : os === "windows" && compatShell !== undefined;
 
 	const info: SSHHostInfo = applyCompatOverride(host, {
 		version: HOST_INFO_VERSION,

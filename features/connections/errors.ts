@@ -8,7 +8,9 @@ type ConnectionResult = Pick<ptree.ExecResult, "exitCode" | "stderr" | "exitErro
 function isTimeout(error: unknown): boolean {
 	return (
 		error instanceof ptree.TimeoutError ||
-		(error instanceof ptree.AbortError && error.reason instanceof Error && error.reason.name === "TimeoutError") ||
+		(error instanceof ptree.AbortError &&
+			error.reason instanceof Error &&
+			error.reason.name === "TimeoutError") ||
 		(error instanceof DOMException && error.name === "TimeoutError") ||
 		(error instanceof OperationAbortError &&
 			error.cause instanceof DOMException &&
@@ -44,7 +46,8 @@ function failureKind(result: ConnectionResult): SSHConnectionErrorKind {
 
 /** Only positively identified transport failures qualify for replaying a read. */
 export function isTransientConnectionError(error: unknown): boolean {
-	if (error instanceof SSHConnectionError) return error.kind === "network" || error.kind === "timeout";
+	if (error instanceof SSHConnectionError)
+		return error.kind === "network" || error.kind === "timeout";
 	if (isTimeout(error)) return true;
 	if (!(error instanceof ptree.NonZeroExitError) || error.exitCode !== 255) return false;
 	const kind = failureKind({ exitCode: error.exitCode, stderr: error.stderr, exitError: error });
@@ -70,7 +73,8 @@ export function connectionFailure(
 
 /** Do not misreport a failed connection as an unsupported remote shell. */
 export function checkProbeConnection(target: SSHConnectionTarget, result: ConnectionResult): void {
-	if (result.exitCode === 255 || isTimeout(result.exitError)) throw connectionFailure(target, result);
+	if (result.exitCode === 255 || isTimeout(result.exitError))
+		throw connectionFailure(target, result);
 	if (result.exitError?.aborted) throw result.exitError;
 }
 
@@ -94,7 +98,11 @@ export function withConnectionErrors<Args extends [SSHConnectionTarget, ...unkno
 				);
 			}
 			if (error instanceof ptree.NonZeroExitError && error.exitCode === 255) {
-				throw connectionFailure(args[0], { exitCode: error.exitCode, stderr: error.stderr, exitError: error });
+				throw connectionFailure(args[0], {
+					exitCode: error.exitCode,
+					stderr: error.stderr,
+					exitError: error,
+				});
 			}
 			throw error;
 		}

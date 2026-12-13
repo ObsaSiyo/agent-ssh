@@ -21,11 +21,17 @@ export function createWorkerOperations(ssh: SSHWorkerDependencies): SSHOperation
 		if (!path.isAbsolute(cwd)) throw new Error("Worker cwd must be absolute");
 		const request = operationRequestSchema.parse({ op, params: input });
 		const params = request.params;
-		const scope = scopeOperation({ signal, timeoutMs: params.timeoutMs, transport: params.transport });
+		const scope = scopeOperation({
+			signal,
+			timeoutMs: params.timeoutMs,
+			transport: params.transport,
+		});
 		signal = scope.transfer.signal!;
 		signal.throwIfAborted();
 		const configPath = params.configFile ? localPath(params.configFile, cwd) : undefined;
-		const configured = configPath ? (await ssh.readSSHConfigFile(configPath)).hosts?.[params.host] : undefined;
+		const configured = configPath
+			? (await ssh.readSSHConfigFile(configPath)).hosts?.[params.host]
+			: undefined;
 		if (configPath && !configured)
 			throw new Error(`Host ${params.host} is not defined in the selected configuration`);
 		const key = params.keyPath ?? configured?.keyPath;
@@ -34,7 +40,9 @@ export function createWorkerOperations(ssh: SSHWorkerDependencies): SSHOperation
 			host: configured?.host ?? params.host,
 			username: params.username ?? configured?.username,
 			port: params.port ?? configured?.port,
-			keyPath: key ? localPath(key, params.keyPath || !configPath ? cwd : path.dirname(configPath)) : undefined,
+			keyPath: key
+				? localPath(key, params.keyPath || !configPath ? cwd : path.dirname(configPath))
+				: undefined,
 			compat: configured?.compat,
 			hostKeyPolicy: params.hostKeyPolicy,
 		};
@@ -42,7 +50,10 @@ export function createWorkerOperations(ssh: SSHWorkerDependencies): SSHOperation
 		switch (request.op) {
 			case "read": {
 				const p = request.params;
-				const result = await ssh.readRemoteFile(target, p.path, { ...options, maxBytes: p.maxBytes });
+				const result = await ssh.readRemoteFile(target, p.path, {
+					...options,
+					maxBytes: p.maxBytes,
+				});
 				const windows =
 					!result.truncated &&
 					p.transport !== "sftp" &&
@@ -74,7 +85,8 @@ export function createWorkerOperations(ssh: SSHWorkerDependencies): SSHOperation
 				)
 					throw new Error("Invalid base64 content");
 				const bytes = Buffer.from(p.content, p.encoding === "base64" ? "base64" : "utf8");
-				if (bytes.length > 1048576) throw new Error("Content exceeds 1 MiB; use ssh_upload instead");
+				if (bytes.length > 1048576)
+					throw new Error("Content exceeds 1 MiB; use ssh_upload instead");
 				if ("checksum" in p)
 					await ssh.updateRemoteFileIfUnchanged(target, p.path, bytes, p.checksum, {
 						...options,

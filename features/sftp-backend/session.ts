@@ -26,8 +26,20 @@ export interface SftpApi {
 	atomicRename(from: string, to: string): Promise<void>;
 	opendir(path: string): Promise<Buffer>;
 	readdir(handle: Buffer): Promise<SftpFileEntry[] | false>;
-	write(handle: Buffer, buffer: Buffer, offset: number, length: number, position: number): Promise<void>;
-	read(handle: Buffer, buffer: Buffer, offset: number, length: number, position: number): Promise<number>;
+	write(
+		handle: Buffer,
+		buffer: Buffer,
+		offset: number,
+		length: number,
+		position: number,
+	): Promise<void>;
+	read(
+		handle: Buffer,
+		buffer: Buffer,
+		offset: number,
+		length: number,
+		position: number,
+	): Promise<number>;
 }
 
 function methods(sftp: SFTPStream): SftpApi {

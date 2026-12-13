@@ -27,21 +27,33 @@ test(
 			const native = windows ? remote.slice(1) : remote;
 			await call("exec", {
 				command: windows
-					? buildPowerShellCommand(`[IO.Directory]::CreateDirectory(${quotePowerShellLiteral(native)}) | Out-Null`)
+					? buildPowerShellCommand(
+							`[IO.Directory]::CreateDirectory(${quotePowerShellLiteral(native)}) | Out-Null`,
+						)
 					: `mkdir -- ${quotePosixArgument(native)}`,
 			});
 			const file = `${remote}/text`;
 			await call("write", { path: file, content: "héllo😀" });
 			const original = await call("read", { path: file });
 			assert.equal(original.content, "héllo😀");
-			await call("edit", { path: file, checksum: original.checksum, content: "after", atomic: true });
-			await assert.rejects(call("edit", { path: file, checksum: original.checksum, content: "stale" }));
+			await call("edit", {
+				path: file,
+				checksum: original.checksum,
+				content: "after",
+				atomic: true,
+			});
+			await assert.rejects(
+				call("edit", { path: file, checksum: original.checksum, content: "stale" }),
+			);
 			assert.equal((await call("read", { path: file })).content, "after");
 			const bytes = Buffer.alloc(8192);
 			for (let i = 0; i < bytes.length; i++) bytes[i] = i % 251;
 			await fs.writeFile(path.join(local, "source"), bytes);
 			await call("upload", { path: `${remote}/binary`, localPath: "source" });
-			const downloaded = await call("download", { path: `${remote}/binary`, localPath: "download" });
+			const downloaded = await call("download", {
+				path: `${remote}/binary`,
+				localPath: "download",
+			});
 			assert.equal(downloaded.bytesWritten, bytes.length);
 			assert.deepEqual(await fs.readFile(path.join(local, "download")), bytes);
 			await assert.rejects(call("download", { path: `${remote}/missing`, localPath: "download" }));

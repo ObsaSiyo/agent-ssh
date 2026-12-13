@@ -13,7 +13,8 @@ export class LineFrames {
 			this.#buffer = this.#buffer.slice(end + 1);
 			this.consume(JSON.parse(line));
 		}
-		if (this.#buffer.length > MAX_FRAME) throw new Error("SSH worker frame exceeds 4 MiB characters");
+		if (this.#buffer.length > MAX_FRAME)
+			throw new Error("SSH worker frame exceeds 4 MiB characters");
 	}
 	finish(): void {
 		if (this.#buffer.length) throw new Error("SSH worker ended with an incomplete frame");

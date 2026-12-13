@@ -18,7 +18,11 @@ import { ConcatSink, ptree } from "@oh-my-pi/pi-utils";
 import { ShellFsFileType } from "@oh-my-pi/pi-natives";
 import { createSftpBackend } from "../../features/sftp-backend";
 import { createPosixBackend } from "../../features/posix-backend";
-import { RemoteFileBusyError, RemoteFileChangedError, RemoteEditPathError } from "../../contracts/errors";
+import {
+	RemoteFileBusyError,
+	RemoteFileChangedError,
+	RemoteEditPathError,
+} from "../../contracts/errors";
 import { posixCksum } from "../../utils/checksum";
 
 const executable = [
@@ -58,7 +62,9 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 			name: "quote' é.bin",
 			fileType: ShellFsFileType.File,
 		});
-		await expect(backend.read(target, join(root, "missing"), { ...options(), maxBytes: 1 })).rejects.toMatchObject({
+		await expect(
+			backend.read(target, join(root, "missing"), { ...options(), maxBytes: 1 }),
+		).rejects.toMatchObject({
 			code: "ENOENT",
 		});
 		clean();
@@ -87,14 +93,22 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 			path,
 			Readable.from(
 				(function* () {
-					for (let offset = 0; offset < data.length; offset += 8192) yield data.subarray(offset, offset + 8192);
+					for (let offset = 0; offset < data.length; offset += 8192)
+						yield data.subarray(offset, offset + 8192);
 				})(),
 			),
-			{ ...options(), atomic: true, size: data.length, onProgress: event => progress.push(event.bytesTransferred) },
+			{
+				...options(),
+				atomic: true,
+				size: data.length,
+				onProgress: event => progress.push(event.bytesTransferred),
+			},
 		);
 		expect(uploaded).toEqual({ bytesTransferred: data.length, totalBytes: data.length });
 		expect(progress.at(-1)).toBe(data.length);
-		expect(progress.every((count, index) => index === 0 || count > progress[index - 1]!)).toBe(true);
+		expect(progress.every((count, index) => index === 0 || count > progress[index - 1]!)).toBe(
+			true,
+		);
 		const chunks = new ConcatSink();
 		const sink = new Writable({
 			highWaterMark: 4096,
@@ -112,7 +126,11 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 	it.each([0, 99])("rejects an unexpected source size before commit (size=%s)", async size => {
 		writeFileSync(path, "old");
 		await expect(
-			feature.upload(target, path, Readable.from([Buffer.from("new")]), { ...options(), atomic: true, size }),
+			feature.upload(target, path, Readable.from([Buffer.from("new")]), {
+				...options(),
+				atomic: true,
+				size,
+			}),
 		).rejects.toThrow("transfer; destination unchanged");
 		expect(readFileSync(path, "utf8")).toBe("old");
 		clean();
@@ -156,7 +174,9 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 		).rejects.toThrow();
 		clean();
 		await expect(
-			feature.upload(target, path, new Readable({ read() {} }), { signal: AbortSignal.timeout(60) }),
+			feature.upload(target, path, new Readable({ read() {} }), {
+				signal: AbortSignal.timeout(60),
+			}),
 		).rejects.toThrow();
 		let reads = 0;
 		await expect(
@@ -187,28 +207,38 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 		expect(readdirSync(root).filter(name => name.includes(".omp-tmp."))).toEqual([]);
 	});
 
-	it.each([false, true])("serializes guarded commits with no double success (atomic=%s)", async atomic => {
-		writeFileSync(path, "old");
-		const expected = posixCksum(Buffer.from("old"));
-		const results = await Promise.allSettled(
-			["first", "second"].map(value =>
-				backend.updateIfUnchanged(target, path, Buffer.from(value), expected, { ...options(), atomic }),
-			),
-		);
-		expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
-		const failed = results.find(result => result.status === "rejected");
-		expect(
-			failed?.status === "rejected" &&
-				(failed.reason instanceof RemoteFileBusyError || failed.reason instanceof RemoteFileChangedError),
-		).toBe(true);
-		expect(["first", "second"]).toContain(readFileSync(path, "utf8"));
-		clean();
-	});
+	it.each([false, true])(
+		"serializes guarded commits with no double success (atomic=%s)",
+		async atomic => {
+			writeFileSync(path, "old");
+			const expected = posixCksum(Buffer.from("old"));
+			const results = await Promise.allSettled(
+				["first", "second"].map(value =>
+					backend.updateIfUnchanged(target, path, Buffer.from(value), expected, {
+						...options(),
+						atomic,
+					}),
+				),
+			);
+			expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
+			const failed = results.find(result => result.status === "rejected");
+			expect(
+				failed?.status === "rejected" &&
+					(failed.reason instanceof RemoteFileBusyError ||
+						failed.reason instanceof RemoteFileChangedError),
+			).toBe(true);
+			expect(["first", "second"]).toContain(readFileSync(path, "utf8"));
+			clean();
+		},
+	);
 
 	it("accepts SHA-256 edit tokens and rejects stale tokens without changing bytes", async () => {
 		writeFileSync(path, "old");
 		const expected = `sha256:${createHash("sha256").update("old").digest("hex")}`;
-		await backend.updateIfUnchanged(target, path, Buffer.from("new"), expected, { ...options(), atomic: true });
+		await backend.updateIfUnchanged(target, path, Buffer.from("new"), expected, {
+			...options(),
+			atomic: true,
+		});
 		await expect(
 			backend.updateIfUnchanged(target, path, Buffer.from("lost update"), expected, options()),
 		).rejects.toBeInstanceOf(RemoteFileChangedError);
@@ -220,9 +250,9 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 		const actual = join(root, "actual");
 		writeFileSync(actual, "old");
 		symlinkSync(actual, path);
-		await expect(backend.readForEdit(target, path, { ...options(), maxBytes: 10 })).rejects.toBeInstanceOf(
-			RemoteEditPathError,
-		);
+		await expect(
+			backend.readForEdit(target, path, { ...options(), maxBytes: 10 }),
+		).rejects.toBeInstanceOf(RemoteEditPathError);
 		await expect(
 			backend.write(target, path, Buffer.from("new"), { ...options(), atomic: true }),
 		).rejects.toBeInstanceOf(RemoteEditPathError);
@@ -247,7 +277,13 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 	it("shares the write lock with a separately spawned POSIX shell writer", async () => {
 		writeFileSync(path, "old");
 		const posix = createPosixBackend({
-			getHostInfo: async () => ({ version: 4, os: "linux", shell: "sh", transferShell: "sh", compatEnabled: false }),
+			getHostInfo: async () => ({
+				version: 4,
+				os: "linux",
+				shell: "sh",
+				transferShell: "sh",
+				compatEnabled: false,
+			}),
 			spawn: async (_target, command, opts, input) =>
 				ptree.spawn(["sh", "-c", command], { stdin: input ?? "ignore", signal: opts.signal }),
 		});
@@ -260,14 +296,17 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 		const failed = results.find(result => result.status === "rejected");
 		expect(
 			failed?.status === "rejected" &&
-				(failed.reason instanceof RemoteFileBusyError || failed.reason instanceof RemoteFileChangedError),
+				(failed.reason instanceof RemoteFileBusyError ||
+					failed.reason instanceof RemoteFileChangedError),
 		).toBe(true);
 		expect(["sftp", "shell"]).toContain(readFileSync(path, "utf8"));
 		clean();
 	});
 
 	it("completes empty streams and propagates destination failures", async () => {
-		expect(await feature.upload(target, path, Readable.from([]), { ...options(), size: 0 })).toEqual({
+		expect(
+			await feature.upload(target, path, Readable.from([]), { ...options(), size: 0 }),
+		).toEqual({
 			bytesTransferred: 0,
 			totalBytes: 0,
 		});
@@ -276,14 +315,19 @@ describe.skipIf(!executable)("SFTP against the real OpenSSH subsystem", () => {
 				callback(new Error("unexpected bytes"));
 			},
 		});
-		expect(await feature.download(target, path, empty, options())).toEqual({ bytesTransferred: 0, totalBytes: 0 });
+		expect(await feature.download(target, path, empty, options())).toEqual({
+			bytesTransferred: 0,
+			totalBytes: 0,
+		});
 		writeFileSync(path, "payload");
 		const broken = new Writable({
 			write(_chunk, _encoding, callback) {
 				callback(new Error("destination failed"));
 			},
 		});
-		await expect(feature.download(target, path, broken, options())).rejects.toThrow("destination failed");
+		await expect(feature.download(target, path, broken, options())).rejects.toThrow(
+			"destination failed",
+		);
 		clean();
 	});
 

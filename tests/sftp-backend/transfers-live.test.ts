@@ -33,15 +33,22 @@ for (const host of hosts.length ? hosts : [""]) {
 		}, 30_000);
 		afterAll(async () => {
 			if (!root) return;
-			await withSftpSession(spawnSftpSubsystem, target, { signal: AbortSignal.timeout(15_000) }, async session => {
-				const entries = await session.call(() => promisify(session.stream.readdir.bind(session.stream))(root));
-				for (const entry of entries) {
-					if (entry.filename === "." || entry.filename === "..") continue;
-					if (entry.filename.includes("/")) throw new Error("Invalid fixture cleanup entry");
-					await session.call(() => session.api.unlink(`${root}/${entry.filename}`));
-				}
-				await session.call(() => promisify(session.stream.rmdir.bind(session.stream))(root));
-			});
+			await withSftpSession(
+				spawnSftpSubsystem,
+				target,
+				{ signal: AbortSignal.timeout(15_000) },
+				async session => {
+					const entries = await session.call(() =>
+						promisify(session.stream.readdir.bind(session.stream))(root),
+					);
+					for (const entry of entries) {
+						if (entry.filename === "." || entry.filename === "..") continue;
+						if (entry.filename.includes("/")) throw new Error("Invalid fixture cleanup entry");
+						await session.call(() => session.api.unlink(`${root}/${entry.filename}`));
+					}
+					await session.call(() => promisify(session.stream.rmdir.bind(session.stream))(root));
+				},
+			);
 		}, 20_000);
 
 		it("round-trips quoted binary paths and guarded edits", async () => {
@@ -54,9 +61,11 @@ for (const host of hosts.length ? hosts : [""]) {
 			});
 			const checksum = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 			await updateRemoteFileIfUnchanged(target, path, Buffer.from("edited"), checksum, options);
-			expect(Buffer.from((await readRemoteFile(target, path, { ...options, maxBytes: 20 })).bytes).toString()).toBe(
-				"edited",
-			);
+			expect(
+				Buffer.from(
+					(await readRemoteFile(target, path, { ...options, maxBytes: 20 })).bytes,
+				).toString(),
+			).toBe("edited");
 		}, 30_000);
 
 		it("streams payloads with progress through the public APIs", async () => {
@@ -81,9 +90,9 @@ for (const host of hosts.length ? hosts : [""]) {
 					callback();
 				},
 			});
-			expect((await downloadRemoteFile(target, path, sink, { timeoutMs: 15_000 })).bytesTransferred).toBe(
-				bytes.length,
-			);
+			expect(
+				(await downloadRemoteFile(target, path, sink, { timeoutMs: 15_000 })).bytesTransferred,
+			).toBe(bytes.length);
 			expect(chunks.flush()).toEqual(bytes);
 			expect(progress).toBe(bytes.length);
 		}, 30_000);
@@ -99,10 +108,14 @@ for (const host of hosts.length ? hosts : [""]) {
 				expected = "old";
 				console.info(`${host}: atomic SFTP replacement unsupported; destination preserved`);
 			}
-			expect(Buffer.from((await readRemoteFile(target, path, { ...options, maxBytes: 20 })).bytes).toString()).toBe(
-				expected,
-			);
-			expect((await listRemoteDir(target, root, options)).filter(entry => entry.name.includes(".omp-"))).toEqual([]);
+			expect(
+				Buffer.from(
+					(await readRemoteFile(target, path, { ...options, maxBytes: 20 })).bytes,
+				).toString(),
+			).toBe(expected);
+			expect(
+				(await listRemoteDir(target, root, options)).filter(entry => entry.name.includes(".omp-")),
+			).toEqual([]);
 		}, 30_000);
 	});
 }

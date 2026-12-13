@@ -2,7 +2,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import * as fs from "node:fs/promises";
 import { ptree, TempDir } from "@oh-my-pi/pi-utils";
 import { AbortError } from "@oh-my-pi/pi-utils/abortable";
-import { buildRemoteCommand, closeConnection, ensureConnection, ensureHostInfo, type SSHConnectionTarget } from "../..";
+import {
+	buildRemoteCommand,
+	closeConnection,
+	ensureConnection,
+	ensureHostInfo,
+	type SSHConnectionTarget,
+} from "../..";
 import { spawnSshCommand } from "../../features/connections/transport";
 import { recoverConnection } from "../../features/connections/lifecycle";
 
@@ -56,7 +62,10 @@ async function mark(file: string): Promise<void> {
 }
 
 /** Make `stage` of `host` hang until {@link release}; `master` pre-creates a master so `-O check` passes. */
-async function prepare(host: SSHConnectionTarget, options: { hang?: Stage; master?: boolean; config?: boolean }) {
+async function prepare(
+	host: SSHConnectionTarget,
+	options: { hang?: Stage; master?: boolean; config?: boolean },
+) {
 	if (options.hang) await mark(`hang-${options.hang}-${host.name}`);
 	if (options.master) await mark(`master-${host.name}`);
 	if (options.config) await mark(`config-${host.name}`);
@@ -70,7 +79,10 @@ function release(host: SSHConnectionTarget): Promise<void> {
  * Poll a real condition (a fake-ssh state file, a child's exit) until it holds. The child processes expose no
  * completion event to await here, and fake timers cannot advance them; the deadline only bounds a failing run.
  */
-async function waitUntil(label: string, condition: () => boolean | Promise<boolean>): Promise<void> {
+async function waitUntil(
+	label: string,
+	condition: () => boolean | Promise<boolean>,
+): Promise<void> {
 	const deadline = Date.now() + 5_000;
 	while (!(await condition())) {
 		if (Date.now() > deadline) throw new Error(`timed out waiting for ${label}`);
@@ -141,13 +153,16 @@ describe.skipIf(process.platform === "win32")("SSH setup cancellation", () => {
 		["buildRemoteCommand", (host, signal) => buildRemoteCommand(host, "true", { signal })],
 		["spawnSshCommand", (host, signal) => spawnSshCommand(host, "true", { signal })],
 	];
-	it.each(operations)("%s launches nothing for an already-cancelled caller", async (_name, operation) => {
-		const host = fixture("pre");
-		const error = await operation(host, AbortSignal.abort(reason)).catch(error => error);
-		expect(error).toBeInstanceOf(AbortError);
-		expect((error as AbortError).cause).toBe(reason);
-		expect(await calls(host)).toEqual([]);
-	});
+	it.each(operations)(
+		"%s launches nothing for an already-cancelled caller",
+		async (_name, operation) => {
+			const host = fixture("pre");
+			const error = await operation(host, AbortSignal.abort(reason)).catch(error => error);
+			expect(error).toBeInstanceOf(AbortError);
+			expect((error as AbortError).cause).toBe(reason);
+			expect(await calls(host)).toEqual([]);
+		},
+	);
 
 	it.each(["signal", "timeout"] as const)(
 		"stops a hung probe on %s, caches nothing, and a later call succeeds",
@@ -155,7 +170,8 @@ describe.skipIf(process.platform === "win32")("SSH setup cancellation", () => {
 			const host = fixture(`probe-${cancellation}`);
 			await prepare(host, { hang: "probe", master: true });
 			const controller = new AbortController();
-			const options = cancellation === "signal" ? { signal: controller.signal } : { timeoutMs: 800 };
+			const options =
+				cancellation === "signal" ? { signal: controller.signal } : { timeoutMs: 800 };
 			const pending = ensureHostInfo(host, options);
 			const pid = await hungPid("probe", host);
 			if (cancellation === "signal") controller.abort(reason);

@@ -4,9 +4,11 @@ import type { Stats } from "ssh2-streams";
 import { RemoteEditPathError } from "../../contracts/errors";
 import type { RemotePathKind } from "../../contracts/files";
 import type { SftpSession } from "./session";
+import { DIRECTORY_MAX_BYTES, sortDirectoryEntries } from "@ssh/utils/directory-listing";
 
 export function validatePath(path: string): string {
-	if (!path || path.includes("\0")) throw new TypeError("SFTP paths must be nonempty and contain no NUL bytes");
+	if (!path || path.includes("\0"))
+		throw new TypeError("SFTP paths must be nonempty and contain no NUL bytes");
 	return path;
 }
 
@@ -81,7 +83,10 @@ function fileType(stats: Stats): ShellFsFileType {
 	throw new Error("SFTP server returned an unsupported file type");
 }
 
-export async function listDirectory(session: SftpSession, path: string): Promise<ShellFsDirEntry[]> {
+export async function listDirectory(
+	session: SftpSession,
+	path: string,
+): Promise<ShellFsDirEntry[]> {
 	const handle = await session.call(() => session.api.opendir(validatePath(path)));
 	const entries: ShellFsDirEntry[] = [];
 	let bytes = 0;
@@ -94,17 +99,15 @@ export async function listDirectory(session: SftpSession, path: string): Promise
 				if (!entry.filename || /[\0/]/.test(entry.filename))
 					throw new Error("SFTP server returned an invalid directory entry");
 				bytes += Buffer.byteLength(entry.filename) + 16;
-				if (bytes > 1024 * 1024)
-					throw new Error("ssh://: directory listing exceeds the 1 MiB limit; use a narrower directory scope");
+				if (bytes > DIRECTORY_MAX_BYTES)
+					throw new Error(
+						"ssh://: directory listing exceeds the 1 MiB limit; use a narrower directory scope",
+					);
 				entries.push({ name: entry.filename, fileType: fileType(entry.attrs) });
 			}
 		}
 	} finally {
 		await session.call(() => session.api.close(handle), true);
 	}
-	return entries.sort(
-		(a, b) =>
-			Number(b.fileType === ShellFsFileType.Dir) - Number(a.fileType === ShellFsFileType.Dir) ||
-			a.name.localeCompare(b.name),
-	);
+	return sortDirectoryEntries(entries);
 }

@@ -1,6 +1,11 @@
 import { logger, untilAborted } from "@oh-my-pi/pi-utils";
 import { buildSshTarget } from "@ssh/utils/target";
-import type { SSHConnectionTarget, SSHArgsOptions, SshPlatform, ControlPathOwner } from "../../contracts/connections";
+import type {
+	SSHConnectionTarget,
+	SSHArgsOptions,
+	SshPlatform,
+	ControlPathOwner,
+} from "../../contracts/connections";
 import { CONTROL_PATH } from "./control-directory";
 import { supportsSshControlMaster } from "./platform";
 import { runSshCaptureSync, throwIfAborted, type SshCaptureResult } from "./process";
@@ -19,13 +24,21 @@ export function buildCommonArgs(
 	if (owner !== "none" && policy === "accept-new") {
 		args.push("-o", "ControlMaster=auto");
 		// A config-owned socket keeps the user's ControlPath and ControlPersist.
-		if (owner === "omp") args.push("-o", `ControlPath=${CONTROL_PATH}`, "-o", "ControlPersist=3600");
+		if (owner === "omp")
+			args.push("-o", `ControlPath=${CONTROL_PATH}`, "-o", "ControlPersist=3600");
 	}
 
 	args.push("-o", "BatchMode=yes");
 	if (policy === "strict") {
 		// Never reuse a master that may have accepted this host under a weaker policy.
-		args.push("-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ControlPath=none");
+		args.push(
+			"-o",
+			"StrictHostKeyChecking=yes",
+			"-o",
+			"ControlMaster=no",
+			"-o",
+			"ControlPath=none",
+		);
 	} else if (policy === "accept-new") {
 		args.push("-o", "StrictHostKeyChecking=accept-new");
 	}
@@ -90,7 +103,11 @@ export async function resolveControlPathOwner(
 	}
 }
 
-function startOwnerLookup(key: string, target: string, port?: number): SharedFlight<ControlPathOwner> {
+function startOwnerLookup(
+	key: string,
+	target: string,
+	port?: number,
+): SharedFlight<ControlPathOwner> {
 	const flight = new SharedFlight<ControlPathOwner>(async signal => {
 		const owner = await lookupControlPathOwner(target, port, signal);
 		throwIfAborted(signal);

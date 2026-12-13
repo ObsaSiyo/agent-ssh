@@ -12,7 +12,10 @@ export const sshHostNameSchema = z
 	.string()
 	.min(1, "Host name cannot be empty")
 	.max(100, "Host name is too long (max 100 characters)")
-	.regex(/^[a-zA-Z0-9_.-]+$/, "Host name can only contain letters, numbers, dash, underscore, and dot")
+	.regex(
+		/^[a-zA-Z0-9_.-]+$/,
+		"Host name can only contain letters, numbers, dash, underscore, and dot",
+	)
 	.refine(name => name !== "__proto__", "Host name cannot be __proto__");
 
 // Preserve extension metadata rather than silently stripping it during an edit.

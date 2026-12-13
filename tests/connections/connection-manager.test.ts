@@ -20,7 +20,9 @@ describe("buildRemoteCommand", () => {
 	});
 
 	it("passes no Control* options when the target opts out of multiplexing (#17532)", async () => {
-		const args = await buildRemoteCommand({ ...target, multiplexing: false }, command, { platform: "linux" });
+		const args = await buildRemoteCommand({ ...target, multiplexing: false }, command, {
+			platform: "linux",
+		});
 		expect(args.some(arg => arg.startsWith("Control"))).toBe(false);
 		expect(args).toContain("BatchMode=yes");
 		expect(args.slice(-2)).toEqual([target.host, command]);
@@ -45,9 +47,9 @@ describe("buildRemoteCommand", () => {
 			[dir.join("missing"), "SSH key not found"],
 			[dir.path(), "SSH key is not a file"],
 		]) {
-			await expect(buildRemoteCommand({ ...target, keyPath }, command, { platform: "win32" })).rejects.toThrow(
-				error,
-			);
+			await expect(
+				buildRemoteCommand({ ...target, keyPath }, command, { platform: "win32" }),
+			).rejects.toThrow(error);
 		}
 	});
 });

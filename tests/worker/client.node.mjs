@@ -55,7 +55,9 @@ test("bounds pending requests and rejects all waiters on shutdown", async () => 
 test("pre-aborted calls never start a missing runtime; startup errors are actionable", async () => {
 	const client = new SSHWorkerClient({ bun: "/nonexistent/agent-ssh-bun", worker });
 	try {
-		await assert.rejects(client.call("read", {}, { signal: AbortSignal.abort() }), { name: "AbortError" });
+		await assert.rejects(client.call("read", {}, { signal: AbortSignal.abort() }), {
+			name: "AbortError",
+		});
 		await assert.rejects(client.call("read", {}), /Install Bun/);
 	} finally {
 		await client.close();
@@ -85,12 +87,17 @@ test("a failing progress callback cancels its operation", async () => {
 test("the actual worker rejects invalid parameters without executing SSH", async () => {
 	const client = new SSHWorkerClient();
 	try {
-		await assert.rejects(client.call("read", { host: "fixture", path: "/x", maxBytes: -1 }), { name: "ZodError" });
+		await assert.rejects(client.call("read", { host: "fixture", path: "/x", maxBytes: -1 }), {
+			name: "ZodError",
+		});
 		await assert.rejects(
 			client.call("write", { host: "fixture", path: "/x", content: "!", encoding: "base64" }),
 			/Invalid base64/,
 		);
-		await assert.rejects(client.call("read", { host: "fixture", path: "relative" }), /absolute remote path/);
+		await assert.rejects(
+			client.call("read", { host: "fixture", path: "relative" }),
+			/absolute remote path/,
+		);
 	} finally {
 		await client.close();
 	}
@@ -99,7 +106,9 @@ test("the actual worker rejects invalid parameters without executing SSH", async
 test("a wedged worker request hits the bounded response deadline", { timeout: 8000 }, async () => {
 	const client = new SSHWorkerClient({ worker });
 	try {
-		await assert.rejects(client.call("read", { mode: "hold" }, { timeoutMs: 1 }), { name: "TimeoutError" });
+		await assert.rejects(client.call("read", { mode: "hold" }, { timeoutMs: 1 }), {
+			name: "TimeoutError",
+		});
 	} finally {
 		await client.close();
 	}

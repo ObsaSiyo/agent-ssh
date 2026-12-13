@@ -6,7 +6,10 @@ import type { SSHConnectionTarget } from "../..";
 import { quotePosixArgument } from "../../utils/shell-quote";
 
 /** Execute production POSIX snippets locally, without an SSH connection or global environment changes. */
-export function fakeSshTransport(home: (target: SSHConnectionTarget) => string, onSpawn?: () => void) {
+export function fakeSshTransport(
+	home: (target: SSHConnectionTarget) => string,
+	onSpawn?: () => void,
+) {
 	const commands: Array<{ target: SSHConnectionTarget; command: string }> = [];
 	vi.spyOn(connectionManager, "ensureConnection").mockResolvedValue(undefined);
 	vi.spyOn(connectionManager, "ensureHostInfo").mockResolvedValue({

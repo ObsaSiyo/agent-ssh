@@ -31,7 +31,13 @@ describe.skipIf(process.platform === "win32")("SSH structured directory transpor
 	});
 
 	it("preserves newline, whitespace and metacharacter filenames as single typed entries", async () => {
-		const files = ["two words.txt", "line\nbreak.txt", "quote' #?% $.txt", ".hidden"];
+		const files = [
+			"two words.txt",
+			"line\nbreak.txt",
+			"quote' #?% $.txt",
+			".hidden",
+			"back\\slash",
+		];
 		await fs.mkdir(path.join(fixture, "sub directory"));
 		for (const name of files) {
 			await Bun.write(path.join(fixture, name), "text\n");
@@ -43,12 +49,18 @@ describe.skipIf(process.platform === "win32")("SSH structured directory transpor
 		for (const name of files) {
 			expect(entries).toContainEqual({ name, fileType: ShellFsFileType.File });
 		}
-		expect(entries).toHaveLength(6);
+		expect(entries.map(entry => entry.name)).toEqual([
+			"sub directory",
+			...[...files, "link"].sort((a, b) => a.localeCompare(b)),
+		]);
 	});
 
 	it.each([
 		["head -c 1048577 /dev/zero", /directory listing.*1 MiB/i],
 		["printf 'file\\000unterminated'", /(?:invalid|malformed) directory/i],
+		["printf 'unknown\\000file\\000'", /invalid directory/i],
+		["printf 'file\\000../escape\\000'", /invalid directory/i],
+		["printf '\\377'", /encoded data|encoding/i],
 		["printf 'SSH transport disconnected' >&2; exit 255", /SSH transport disconnected/],
 	] as const)("rejects invalid directory responses from %s", async (command, error) => {
 		vi.spyOn(connectionManager, "buildRemoteCommand").mockResolvedValue(["--fixture", command]);
@@ -56,13 +68,17 @@ describe.skipIf(process.platform === "win32")("SSH structured directory transpor
 	});
 
 	it("rejects a missing directory instead of returning an empty listing", async () => {
-		await expect(listRemoteDir(target, `${fixture}/missing`)).rejects.toThrow(/No such file|can't cd|cannot cd/i);
+		await expect(listRemoteDir(target, `${fixture}/missing`)).rejects.toThrow(
+			/No such file|can't cd|cannot cd/i,
+		);
 	});
 
 	it("cancels an in-flight directory transfer without returning a partial listing", async () => {
 		const controller = new AbortController();
 		vi.spyOn(connectionManager, "buildRemoteCommand").mockResolvedValue(["--fixture", "sleep 30"]);
 		onSpawn = () => controller.abort(new Error("directory transfer cancelled"));
-		await expect(listRemoteDir(target, fixture, { signal: controller.signal })).rejects.toThrow(/cancel|abort/i);
+		await expect(listRemoteDir(target, fixture, { signal: controller.signal })).rejects.toThrow(
+			/cancel|abort/i,
+		);
 	});
 });

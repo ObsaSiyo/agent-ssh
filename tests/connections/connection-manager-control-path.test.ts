@@ -53,9 +53,13 @@ beforeAll(async () => {
 	fakeSsh = binDir.join("ssh");
 	logPath = binDir.join("calls.log");
 	userMaster = binDir.join("user-master");
-	await fs.writeFile(fakeSsh, FAKE_SSH.replace("__LOG__", logPath).replaceAll("__USER_MASTER__", userMaster), {
-		mode: 0o755,
-	});
+	await fs.writeFile(
+		fakeSsh,
+		FAKE_SSH.replace("__LOG__", logPath).replaceAll("__USER_MASTER__", userMaster),
+		{
+			mode: 0o755,
+		},
+	);
 	await Bun.write(logPath, "");
 });
 
@@ -85,9 +89,15 @@ describe.skipIf(process.platform === "win32")("ssh_config ControlPath (#15974)",
 			await closeConnection(host.name);
 
 			const calls = await callsFor(destination);
-			expect(calls.some(call => call.includes("-O check") && !call.includes("ControlPath="))).toBe(true);
-			expect(calls.some(call => call.startsWith("-M ") || /-O (?:stop|exit)\b/.test(call))).toBe(false);
-			expect(args.some(arg => arg.startsWith("ControlPath=") || arg.startsWith("ControlPersist="))).toBe(false);
+			expect(calls.some(call => call.includes("-O check") && !call.includes("ControlPath="))).toBe(
+				true,
+			);
+			expect(calls.some(call => call.startsWith("-M ") || /-O (?:stop|exit)\b/.test(call))).toBe(
+				false,
+			);
+			expect(
+				args.some(arg => arg.startsWith("ControlPath=") || arg.startsWith("ControlPersist=")),
+			).toBe(false);
 			expect(args).toContain("BatchMode=yes");
 		},
 	);
@@ -114,26 +124,33 @@ describe.skipIf(process.platform === "win32")("ssh_config ControlPath (#15974)",
 });
 
 describe.skipIf(process.platform === "win32")("SSH policy transitions", () => {
-	it.each(["sequential", "concurrent"])("does not reuse weaker verification across a %s policy change", async mode => {
-		const host = { name: `omp-policy-${mode}`, host: `policy-${mode}`, hostKeyPolicy: "accept-new" as const };
-		const strict = { ...host, hostKeyPolicy: "strict" as const };
-		try {
-			if (mode === "concurrent") {
-				await Promise.all([ensureConnection(host), ensureConnection(strict)]);
-			} else {
-				await ensureConnection(host);
-				await ensureConnection(strict);
+	it.each(["sequential", "concurrent"])(
+		"does not reuse weaker verification across a %s policy change",
+		async mode => {
+			const host = {
+				name: `omp-policy-${mode}`,
+				host: `policy-${mode}`,
+				hostKeyPolicy: "accept-new" as const,
+			};
+			const strict = { ...host, hostKeyPolicy: "strict" as const };
+			try {
+				if (mode === "concurrent") {
+					await Promise.all([ensureConnection(host), ensureConnection(strict)]);
+				} else {
+					await ensureConnection(host);
+					await ensureConnection(strict);
+				}
+				const calls = await callsFor(host.host);
+				expect(calls.some(call => call.startsWith("-M "))).toBe(true);
+				expect(calls.some(call => call.includes("-O stop"))).toBe(true);
+				const args = await buildRemoteCommand(strict, "true");
+				expect(args).toContain("ControlPath=none");
+				expect(args).toContain("StrictHostKeyChecking=yes");
+			} finally {
+				await closeConnection(host.name);
 			}
-			const calls = await callsFor(host.host);
-			expect(calls.some(call => call.startsWith("-M "))).toBe(true);
-			expect(calls.some(call => call.includes("-O stop"))).toBe(true);
-			const args = await buildRemoteCommand(strict, "true");
-			expect(args).toContain("ControlPath=none");
-			expect(args).toContain("StrictHostKeyChecking=yes");
-		} finally {
-			await closeConnection(host.name);
-		}
-	});
+		},
+	);
 
 	it("reports authentication failure when starting a master", async () => {
 		const error = await ensureConnection({
@@ -142,7 +159,11 @@ describe.skipIf(process.platform === "win32")("SSH policy transitions", () => {
 			hostKeyPolicy: "accept-new",
 		}).catch(error => error);
 		expect(error).toBeInstanceOf(SSHConnectionError);
-		expect(error).toMatchObject({ kind: "authentication", host: "omp-denied-master", exitCode: 255 });
+		expect(error).toMatchObject({
+			kind: "authentication",
+			host: "omp-denied-master",
+			exitCode: 255,
+		});
 		expect(error.message).toContain("Failed to start SSH master");
 		expect(error.stderr).toContain("Permission denied");
 		expect(error.cause).toBeInstanceOf(ptree.NonZeroExitError);

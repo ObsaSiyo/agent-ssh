@@ -4,7 +4,7 @@
 
 [file-operations/](../features/file-operations/) coordinates backend-independent file APIs. It receives connection services and backend implementations through [shared contracts](../contracts/backend.ts); it imports neither connection nor backend implementations.
 
-`createFileOperations` is constructed in [index.ts](../index.ts). Callers use the public composed functions:
+`createFileOperations` is constructed in [src/index.ts](../src/index.ts). Callers use the public composed functions:
 
 - `readRemoteFile` and `writeRemoteFile`
 - `readRemoteFileForEdit` and `updateRemoteFileIfUnchanged`

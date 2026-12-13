@@ -34,13 +34,19 @@ function cachePersistedHostInfo(host: SSHConnectionTarget, raw: string): SSHHost
 
 /** Treat a failed host-info cache read as a miss: silent for a missing file, logged otherwise. */
 function hostInfoLoadFailed(hostName: string, err: unknown): undefined {
-	if (!isEnoent(err)) logger.warn("Failed to load SSH host info", { host: hostName, error: String(err) });
+	if (!isEnoent(err))
+		logger.warn("Failed to load SSH host info", { host: hostName, error: String(err) });
 	return undefined;
 }
 
-export async function loadHostInfoFromDisk(host: SSHConnectionTarget): Promise<SSHHostInfo | undefined> {
+export async function loadHostInfoFromDisk(
+	host: SSHConnectionTarget,
+): Promise<SSHHostInfo | undefined> {
 	try {
-		return cachePersistedHostInfo(host, await fs.promises.readFile(getHostInfoPath(host.name), "utf-8"));
+		return cachePersistedHostInfo(
+			host,
+			await fs.promises.readFile(getHostInfoPath(host.name), "utf-8"),
+		);
 	} catch (err) {
 		return hostInfoLoadFailed(host.name, err);
 	}

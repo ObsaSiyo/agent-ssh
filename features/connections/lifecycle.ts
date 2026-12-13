@@ -1,5 +1,9 @@
 import { logger, postmortem, ptree, untilAborted } from "@oh-my-pi/pi-utils";
-import type { SSHConnectionTarget, SSHHostInfo, SSHHostKeyPolicy } from "../../contracts/connections";
+import type {
+	SSHConnectionTarget,
+	SSHHostInfo,
+	SSHHostKeyPolicy,
+} from "../../contracts/connections";
 import type { RemoteOperationOptions } from "../../contracts/transport";
 import { buildSshTarget } from "@ssh/utils/target";
 import { sshTargetKey } from "@ssh/utils/target-key";
@@ -105,7 +109,10 @@ function reuseVerifiedConnection(
  * last caller leaves, and its outcome is never cached. A call for a different target or trust policy waits
  * for the setup in flight to finish, whatever its outcome, then sets up for itself.
  */
-export async function ensureConnection(host: SSHConnectionTarget, opts: RemoteOperationOptions = {}): Promise<void> {
+export async function ensureConnection(
+	host: SSHConnectionTarget,
+	opts: RemoteOperationOptions = {},
+): Promise<void> {
 	throwIfAborted(opts.signal);
 	const policy = resolveHostKeyPolicy(host);
 	if (host.hostKeyPolicy !== policy) host = { ...host, hostKeyPolicy: policy };
@@ -119,7 +126,8 @@ export async function ensureConnection(host: SSHConnectionTarget, opts: RemoteOp
 	for (;;) {
 		const pending = pendingConnections.get(key);
 		if (!pending) break;
-		if (pending.fingerprint === fingerprint && !pending.flight.abandoned) return pending.flight.join(signal);
+		if (pending.fingerprint === fingerprint && !pending.flight.abandoned)
+			return pending.flight.join(signal);
 		// Another target or policy, or a setup being torn down: wait for it to finish, not for its result.
 		await untilAborted(signal, pending.flight.settled);
 		if (reuseVerifiedConnection(host, policy, key, fingerprint)) return;
@@ -223,7 +231,10 @@ export function invalidateConnection(host: SSHConnectionTarget): void {
 }
 
 /** Serialize recovery and prevent a new setup from racing an old master's shutdown. */
-export async function recoverConnection(host: SSHConnectionTarget, opts: RemoteOperationOptions = {}): Promise<void> {
+export async function recoverConnection(
+	host: SSHConnectionTarget,
+	opts: RemoteOperationOptions = {},
+): Promise<void> {
 	const signal = ptree.combineSignals(opts.signal, opts.timeoutMs ?? SETUP_TIMEOUT_MS);
 	throwIfAborted(signal);
 	const key = host.name;

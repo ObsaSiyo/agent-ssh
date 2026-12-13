@@ -46,5 +46,8 @@ export async function updateSSHConfigFile(
 }
 
 async function writeConfig(filePath: string, config: SSHConfigFile): Promise<void> {
-	await writeFileAtomic(filePath, JSON.stringify(config, null, 2), { encoding: "utf8", mode: 0o600 });
+	await writeFileAtomic(filePath, JSON.stringify(config, null, 2), {
+		encoding: "utf8",
+		mode: 0o600,
+	});
 }

@@ -30,5 +30,9 @@ export async function executeCommand(
 		chunks.append(chunk);
 	}
 	await child.exitedCleanly;
-	return { stdout: new TextDecoder().decode(chunks.flush()), stderr: child.peekStderr(), exitCode: 0 };
+	return {
+		stdout: new TextDecoder().decode(chunks.flush()),
+		stderr: child.peekStderr(),
+		exitCode: 0,
+	};
 }

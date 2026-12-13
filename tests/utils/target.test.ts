@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { buildRemoteCommand, buildSshTarget } from "../../index";
+import { buildRemoteCommand, buildSshTarget } from "../../src/index";
 
 describe("buildSshTarget argument-injection guard", () => {
 	it.each([
@@ -15,8 +15,8 @@ describe("buildSshTarget argument-injection guard", () => {
 	});
 
 	it("rejects a dash-leading host through the real buildRemoteCommand path", async () => {
-		await expect(buildRemoteCommand({ name: "x", host: "-oProxyCommand=x" }, "cat")).rejects.toThrow(
-			/must not begin with/,
-		);
+		await expect(
+			buildRemoteCommand({ name: "x", host: "-oProxyCommand=x" }, "cat"),
+		).rejects.toThrow(/must not begin with/);
 	});
 });

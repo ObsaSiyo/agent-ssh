@@ -34,7 +34,13 @@ it("preserves BOM and truncates a partial UTF-8 suffix without fabricating a che
 it("guards a complete read against intervening writes", async () => {
 	const file = path.join(directory, "text");
 	await fs.writeFile(file, "before");
-	const result = (await runOperation("read", { host: "fixture", path: file }, directory, signal(), progress)) as {
+	const result = (await runOperation(
+		"read",
+		{ host: "fixture", path: file },
+		directory,
+		signal(),
+		progress,
+	)) as {
 		checksum: string;
 	};
 	await runOperation(

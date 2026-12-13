@@ -12,16 +12,29 @@ describe("ssh file-transfer POSIX guard", () => {
 	const target: SSHConnectionTarget = { name: "remote", host: "remote" };
 	const read = () => readRemoteFile(target, "/tmp/x", { maxBytes: 1024 });
 	const write = () => writeRemoteFile(target, "/tmp/x", new Uint8Array([1]), {});
-	const hostInfo = (fields: { os: "windows" | "linux"; shell: "unknown" | "powershell"; transferShell?: "bash" }) => {
+	const hostInfo = (fields: {
+		os: "windows" | "linux";
+		shell: "unknown" | "powershell";
+		transferShell?: "bash";
+	}) => {
 		vi.spyOn(connectionManager, "ensureConnection").mockResolvedValue(undefined);
-		vi.spyOn(connectionManager, "ensureHostInfo").mockResolvedValue({ version: 4, compatEnabled: false, ...fields });
+		vi.spyOn(connectionManager, "ensureHostInfo").mockResolvedValue({
+			version: 4,
+			compatEnabled: false,
+			...fields,
+		});
 	};
 
 	it.each([
-		[{ os: "linux", shell: "unknown" }, /no verified POSIX shell.*use `bash` with a remote SSH command/],
+		[
+			{ os: "linux", shell: "unknown" },
+			/no verified POSIX shell.*use `bash` with a remote SSH command/,
+		],
 	] as const)("rejects an unsupported remote before dispatch (%j)", async (fields, error) => {
 		hostInfo(fields);
-		const build = vi.spyOn(sshCommand, "buildRemoteCommand").mockRejectedValue(new Error("unexpected dispatch"));
+		const build = vi
+			.spyOn(sshCommand, "buildRemoteCommand")
+			.mockRejectedValue(new Error("unexpected dispatch"));
 		await expect(read()).rejects.toThrow(error);
 		await expect(write()).rejects.toThrow(error);
 		expect(build).not.toHaveBeenCalled();
@@ -29,7 +42,9 @@ describe("ssh file-transfer POSIX guard", () => {
 
 	it("dispatches Windows transfers through PowerShell instead of a POSIX shell", async () => {
 		hostInfo({ os: "windows", shell: "powershell" });
-		const build = vi.spyOn(sshCommand, "buildRemoteCommand").mockRejectedValue(new Error("stop-before-spawn"));
+		const build = vi
+			.spyOn(sshCommand, "buildRemoteCommand")
+			.mockRejectedValue(new Error("stop-before-spawn"));
 		for (const pending of [
 			() => readRemoteFile(target, "/C:/tmp/x", { maxBytes: 1024 }),
 			() => writeRemoteFile(target, "/C:/tmp/x", new Uint8Array([1]), {}),
@@ -44,7 +59,9 @@ describe("ssh file-transfer POSIX guard", () => {
 
 	it("dispatches transfer commands through the verified transferShell, not the login shell", async () => {
 		hostInfo({ os: "linux", shell: "unknown", transferShell: "bash" });
-		const buildSpy = vi.spyOn(sshCommand, "buildRemoteCommand").mockRejectedValue(new Error("stop-before-spawn"));
+		const buildSpy = vi
+			.spyOn(sshCommand, "buildRemoteCommand")
+			.mockRejectedValue(new Error("stop-before-spawn"));
 		for (const pending of [
 			read,
 			write,

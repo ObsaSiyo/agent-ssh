@@ -6,20 +6,32 @@ import { z } from "zod";
 import { RemoteAtomicWriteUnsupportedError, RemoteEditPathError } from "../../contracts/errors";
 import type { RemoteTransferProgress, RemoteUploadOptions } from "../../contracts/files";
 import type { SftpSession } from "./session";
-import { canonicalDestination, ensureDirectory, guardFile, lstat, missing, validatePath } from "./metadata";
+import {
+	canonicalDestination,
+	ensureDirectory,
+	guardFile,
+	lstat,
+	missing,
+	validatePath,
+} from "./metadata";
 import { withWriteLock } from "./lock";
 import { verifyChecksum } from "./checksum";
 import { progressMeter } from "./progress";
 
 const sizeSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
-async function replaceAtomically(session: SftpSession, temporary: string, path: string): Promise<void> {
+async function replaceAtomically(
+	session: SftpSession,
+	temporary: string,
+	path: string,
+): Promise<void> {
 	try {
 		await session.call(() => session.api.atomicRename(temporary, path));
 	} catch (error) {
 		if (
 			error instanceof Error &&
-			(("code" in error && error.code === 8) || error.message === "Server does not support this extended request")
+			(("code" in error && error.code === 8) ||
+				error.message === "Server does not support this extended request")
 		) {
 			throw new RemoteAtomicWriteUnsupportedError({ cause: error });
 		}
@@ -69,9 +81,13 @@ export async function upload(
 	if (size !== undefined && result.bytesTransferred !== size)
 		throw new Error("ssh://: incomplete or oversized transfer; destination unchanged");
 	await withWriteLock(session, destination, async () => {
-		const stats = checksum === undefined ? await lstat(session, destination) : await guardFile(session, destination);
+		const stats =
+			checksum === undefined
+				? await lstat(session, destination)
+				: await guardFile(session, destination);
 		if (stats?.isDirectory()) throw new RemoteEditPathError("directory");
-		if (stats && !stats.isFile() && !stats.isSymbolicLink()) throw new RemoteEditPathError("special");
+		if (stats && !stats.isFile() && !stats.isSymbolicLink())
+			throw new RemoteEditPathError("special");
 		if (options.atomic && stats?.isSymbolicLink()) throw new RemoteEditPathError("symlink");
 		if (checksum !== undefined) await verifyChecksum(session, destination, checksum);
 		if (stats?.isFile()) {
@@ -91,10 +107,13 @@ export async function upload(
 							autoClose: true,
 						});
 						streamOwnsHandle = true;
-						return pipeline(session.stream.createReadStream(temporary), sink, { signal: session.signal });
+						return pipeline(session.stream.createReadStream(temporary), sink, {
+							signal: session.signal,
+						});
 					});
 				} finally {
-					if (!streamOwnsHandle) await session.call(() => session.api.close(destinationHandle), true);
+					if (!streamOwnsHandle)
+						await session.call(() => session.api.close(destinationHandle), true);
 				}
 			}
 		} else if (options.atomic) {

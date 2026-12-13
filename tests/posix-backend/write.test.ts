@@ -14,13 +14,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ptree } from "@oh-my-pi/pi-utils";
 import { createPosixBackend } from "../../features/posix-backend";
-import { RemoteFileBusyError, RemoteFileChangedError, RemoteEditPathError } from "../../contracts/errors";
+import {
+	RemoteFileBusyError,
+	RemoteFileChangedError,
+	RemoteEditPathError,
+} from "../../contracts/errors";
 import { posixCksum, PosixChecksum } from "../../utils/checksum";
 
 const target = { name: "local-posix", host: "unused" };
 let shortInput = false;
 const backend = createPosixBackend({
-	getHostInfo: async () => ({ version: 4, os: "linux", shell: "sh", transferShell: "sh", compatEnabled: false }),
+	getHostInfo: async () => ({
+		version: 4,
+		os: "linux",
+		shell: "sh",
+		transferShell: "sh",
+		compatEnabled: false,
+	}),
 	spawn: async (_target, command, options, input) =>
 		ptree.spawn(["sh", "-c", command], {
 			stdin: input ? (shortInput ? input.subarray(0, 1) : input) : "ignore",
@@ -57,9 +67,9 @@ describe.skipIf(process.platform === "win32")("POSIX write transactions", () => 
 	it.each([false, true])("rejects short input before a commit (atomic=%s)", async atomic => {
 		writeFileSync(path, "old");
 		shortInput = true;
-		await expect(backend.write(target, path, Buffer.from("new payload"), { atomic })).rejects.toThrow(
-			"incomplete transfer",
-		);
+		await expect(
+			backend.write(target, path, Buffer.from("new payload"), { atomic }),
+		).rejects.toThrow("incomplete transfer");
 		expect(readFileSync(path, "utf8")).toBe("old");
 		clean();
 	});
@@ -67,12 +77,16 @@ describe.skipIf(process.platform === "win32")("POSIX write transactions", () => 
 	it("never steals a marker or follows a dangling marker symlink", async () => {
 		writeFileSync(path, "old");
 		writeFileSync(`${path}.omp-lock`, "another writer");
-		await expect(backend.write(target, path, Buffer.from("new"), {})).rejects.toBeInstanceOf(RemoteFileBusyError);
+		await expect(backend.write(target, path, Buffer.from("new"), {})).rejects.toBeInstanceOf(
+			RemoteFileBusyError,
+		);
 		expect(readFileSync(`${path}.omp-lock`, "utf8")).toBe("another writer");
 		rmSync(`${path}.omp-lock`);
 		const unrelated = join(root, "not-created");
 		symlinkSync(unrelated, `${path}.omp-lock`);
-		await expect(backend.write(target, path, Buffer.from("new"), {})).rejects.toBeInstanceOf(RemoteFileBusyError);
+		await expect(backend.write(target, path, Buffer.from("new"), {})).rejects.toBeInstanceOf(
+			RemoteFileBusyError,
+		);
 		expect(() => statSync(unrelated)).toThrow();
 		expect(readFileSync(path, "utf8")).toBe("old");
 	});
@@ -89,7 +103,8 @@ describe.skipIf(process.platform === "win32")("POSIX write transactions", () => 
 		const failed = results.find(result => result.status === "rejected");
 		expect(
 			failed?.status === "rejected" &&
-				(failed.reason instanceof RemoteFileBusyError || failed.reason instanceof RemoteFileChangedError),
+				(failed.reason instanceof RemoteFileBusyError ||
+					failed.reason instanceof RemoteFileChangedError),
 		).toBe(true);
 		expect(["first", "second"]).toContain(readFileSync(path, "utf8"));
 		clean();
@@ -99,25 +114,31 @@ describe.skipIf(process.platform === "win32")("POSIX write transactions", () => 
 		const actual = join(root, "actual");
 		writeFileSync(actual, "old");
 		symlinkSync(actual, path);
-		await expect(backend.write(target, path, Buffer.from("new"), { atomic: true })).rejects.toBeInstanceOf(
-			RemoteEditPathError,
-		);
+		await expect(
+			backend.write(target, path, Buffer.from("new"), { atomic: true }),
+		).rejects.toBeInstanceOf(RemoteEditPathError);
 		expect(readFileSync(actual, "utf8")).toBe("old");
 		clean();
 	});
 
-	it.skipIf(process.getuid?.() === 0)("does not use atomic replacement to bypass a read-only file", async () => {
-		writeFileSync(path, "old");
-		chmodSync(path, 0o400);
-		await expect(backend.write(target, path, Buffer.from("new"), { atomic: true })).rejects.toThrow();
-		expect(readFileSync(path, "utf8")).toBe("old");
-		clean();
-	});
+	it.skipIf(process.getuid?.() === 0)(
+		"does not use atomic replacement to bypass a read-only file",
+		async () => {
+			writeFileSync(path, "old");
+			chmodSync(path, 0o400);
+			await expect(
+				backend.write(target, path, Buffer.from("new"), { atomic: true }),
+			).rejects.toThrow();
+			expect(readFileSync(path, "utf8")).toBe("old");
+			clean();
+		},
+	);
 
 	it("matches the system checksum across incremental chunk boundaries", async () => {
 		const data = Buffer.from("\0binary é\r\n".repeat(37));
 		const incremental = new PosixChecksum();
-		for (let offset = 0; offset < data.length; offset += 7) incremental.update(data.subarray(offset, offset + 7));
+		for (let offset = 0; offset < data.length; offset += 7)
+			incremental.update(data.subarray(offset, offset + 7));
 		using child = ptree.spawn(["cksum"], { stdin: data });
 		const actual = (await child.text()).trim();
 		await child.exitedCleanly;

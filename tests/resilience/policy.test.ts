@@ -6,8 +6,13 @@ import { isTransientConnectionError } from "../../features/connections/errors";
 import * as sshCommand from "../../features/connections/command";
 import { fakeSshTransport } from "../helpers/fake-ssh-transport";
 
-const target = { name: "resilience-fixture", host: "resilience.invalid", hostKeyPolicy: "strict" as const };
-const networkError = () => new SSHConnectionError("network", target.name, "connection reset", "", 255);
+const target = {
+	name: "resilience-fixture",
+	host: "resilience.invalid",
+	hostKeyPolicy: "strict" as const,
+};
+const networkError = () =>
+	new SSHConnectionError("network", target.name, "connection reset", "", 255);
 
 function harness(options: SSHResilienceOptions = {}) {
 	const invalidateConnection = vi.fn(() => {});
@@ -46,12 +51,17 @@ describe("SSH resilience", () => {
 			},
 		);
 		try {
-			expect(await policy.execute(target, "read", {}, async () => "overflow").catch(error => error)).toBeInstanceOf(
-				SSHQueueFullError,
-			);
-			expect(await policy.execute({ ...target, username: "other" }, "read", {}, async () => "independent")).toBe(
-				"independent",
-			);
+			expect(
+				await policy.execute(target, "read", {}, async () => "overflow").catch(error => error),
+			).toBeInstanceOf(SSHQueueFullError);
+			expect(
+				await policy.execute(
+					{ ...target, username: "other" },
+					"read",
+					{},
+					async () => "independent",
+				),
+			).toBe("independent");
 			expect(order).toEqual(["first"]);
 		} finally {
 			gate.resolve("first");
@@ -94,7 +104,9 @@ describe("SSH resilience", () => {
 		await started.promise;
 		const write = vi.fn(async () => "late write");
 		try {
-			const error = await policy.execute(target, "write", { timeoutMs: 20 }, write).catch(error => error);
+			const error = await policy
+				.execute(target, "write", { timeoutMs: 20 }, write)
+				.catch(error => error);
 			expect(error.cause.name).toBe("TimeoutError");
 		} finally {
 			gate.resolve();
@@ -116,17 +128,20 @@ describe("SSH resilience", () => {
 		expect(recoverConnection).toHaveBeenCalledTimes(1);
 	});
 
-	it.each(["write", "stream"] as const)("never replays a %s with an uncertain outcome", async access => {
-		const { policy, invalidateConnection, recoverConnection } = harness();
-		const failure = networkError();
-		const write = vi.fn(async () => {
-			throw failure;
-		});
-		expect(await policy.execute(target, access, {}, write).catch(error => error)).toBe(failure);
-		expect(write).toHaveBeenCalledTimes(1);
-		expect(invalidateConnection).toHaveBeenCalledTimes(1);
-		expect(recoverConnection).not.toHaveBeenCalled();
-	});
+	it.each(["write", "stream"] as const)(
+		"never replays a %s with an uncertain outcome",
+		async access => {
+			const { policy, invalidateConnection, recoverConnection } = harness();
+			const failure = networkError();
+			const write = vi.fn(async () => {
+				throw failure;
+			});
+			expect(await policy.execute(target, access, {}, write).catch(error => error)).toBe(failure);
+			expect(write).toHaveBeenCalledTimes(1);
+			expect(invalidateConnection).toHaveBeenCalledTimes(1);
+			expect(recoverConnection).not.toHaveBeenCalled();
+		},
+	);
 
 	it.each(["authentication", "host-key", "unknown", "unavailable"] as const)(
 		"does not retry %s errors",
@@ -162,7 +177,9 @@ describe("SSH resilience", () => {
 		const read = vi.fn(async () => {
 			throw networkError();
 		});
-		const failure = await policy.execute(target, "read", { timeoutMs: 20 }, read).catch(error => error);
+		const failure = await policy
+			.execute(target, "read", { timeoutMs: 20 }, read)
+			.catch(error => error);
 		expect(failure.cause.name).toBe("TimeoutError");
 		expect(read).toHaveBeenCalledTimes(1);
 	});
@@ -184,7 +201,9 @@ describe("SSH resilience", () => {
 		const read = vi.fn(async () => {
 			throw networkError();
 		});
-		const pending = policy.execute(target, "read", { signal: controller.signal }, read).catch(error => error);
+		const pending = policy
+			.execute(target, "read", { signal: controller.signal }, read)
+			.catch(error => error);
 		await entered.promise;
 		const reason = new Error("cancel recovery");
 		controller.abort(reason);

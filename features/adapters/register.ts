@@ -44,7 +44,10 @@ const tools: Record<Operation, { description: string; approval: "read" | "write"
 		approval: "read",
 		description: "List a remote directory over OpenSSH, using POSIX, PowerShell or opt-in SFTP.",
 	},
-	stat: { approval: "read", description: "Classify a remote path as file, directory, other or missing." },
+	stat: {
+		approval: "read",
+		description: "Classify a remote path as file, directory, other or missing.",
+	},
 	home: { approval: "read", description: "Resolve the remote account home directory." },
 	exec: {
 		approval: "exec",
@@ -71,7 +74,9 @@ export function registerSSH(host: ExtensionHost, client: SSHClient): void {
 			name: `ssh_${op}`,
 			label: `SSH ${op}`,
 			...spec,
-			parameters: Type.Unsafe(z.toJSONSchema(operationSchemas[op], { target: "draft-7", io: "input" })),
+			parameters: Type.Unsafe(
+				z.toJSONSchema(operationSchemas[op], { target: "draft-7", io: "input" }),
+			),
 			async execute(_id, params, signal, onUpdate, ctx) {
 				const result = await client.call(op, params, {
 					cwd: ctx.cwd,

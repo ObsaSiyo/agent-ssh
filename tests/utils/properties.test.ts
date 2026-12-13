@@ -3,7 +3,7 @@ import * as fs from "node:fs/promises";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import fc from "fast-check";
 import { quotePosixArgument } from "../../utils/shell-quote";
-import { buildRemoteCommand, wrapInPosixShell } from "../../index";
+import { buildRemoteCommand, wrapInPosixShell } from "../../src/index";
 
 const unicode = fc
 	.integer({ min: 0x80, max: 0x10ffff })
@@ -43,16 +43,18 @@ const shellText = fc
 // Use portable filename characters; some valid Unicode scalars are rejected by APFS.
 // The command argument generator above still covers the full Unicode scalar range.
 const filename = fc
-	.array(fc.constantFrom("中", "é", "🧪", "'", '"', "\\", "\n", "$", ";", "`", " ", "-", "a"), { maxLength: 24 })
+	.array(fc.constantFrom("中", "é", "🧪", "'", '"', "\\", "\n", "$", ";", "`", " ", "-", "a"), {
+		maxLength: 24,
+	})
 	.map(characters => characters.join(""));
 
 describe("SSH utility properties", () => {
 	it("rejects arbitrary option-like hosts and usernames before invoking SSH", async () => {
 		await fc.assert(
 			fc.asyncProperty(fc.string({ unit: "grapheme", maxLength: 80 }), async suffix => {
-				await expect(buildRemoteCommand({ name: "property", host: `-${suffix}` }, "true")).rejects.toThrow(
-					/must not begin with/,
-				);
+				await expect(
+					buildRemoteCommand({ name: "property", host: `-${suffix}` }, "true"),
+				).rejects.toThrow(/must not begin with/);
 				await expect(
 					buildRemoteCommand({ name: "property", host: "host", username: `-${suffix}` }, "true"),
 				).rejects.toThrow(/must not begin with/);

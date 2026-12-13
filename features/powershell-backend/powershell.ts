@@ -29,12 +29,16 @@ export async function run(
 	return spawn(target, command, opts, stdin);
 }
 
-export async function exitCode(child: ptree.ChildProcess, reserved: readonly number[]): Promise<number> {
+export async function exitCode(
+	child: ptree.ChildProcess,
+	reserved: readonly number[],
+): Promise<number> {
 	try {
 		await child.exitedCleanly;
 		return 0;
 	} catch (error) {
-		if (error instanceof ptree.NonZeroExitError && reserved.includes(error.exitCode)) return error.exitCode;
+		if (error instanceof ptree.NonZeroExitError && reserved.includes(error.exitCode))
+			return error.exitCode;
 		throw error;
 	}
 }

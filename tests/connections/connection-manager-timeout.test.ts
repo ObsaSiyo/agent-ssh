@@ -34,9 +34,9 @@ describe("SSH pre-command helpers bound their own runtime (#4232)", () => {
 			expect(Date.now() - started).toBeLessThan(5_000);
 			expect(result.exitCode).not.toBe(0);
 			if ("stdout" in result) expect(result.stdout).toBe("");
-			expect(() => checkProbeConnection({ name: "timeout-fixture", host: "unreachable" }, result)).toThrow(
-				SSHConnectionError,
-			);
+			expect(() =>
+				checkProbeConnection({ name: "timeout-fixture", host: "unreachable" }, result),
+			).toThrow(SSHConnectionError);
 		},
 		10_000,
 	);

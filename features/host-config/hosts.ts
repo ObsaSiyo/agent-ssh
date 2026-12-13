@@ -8,7 +8,11 @@ import { validateHostName } from "./validation";
  *
  * @throws Error if host name already exists or validation fails
  */
-export async function addSSHHost(filePath: string, name: string, hostConfig: SSHHostConfig): Promise<void> {
+export async function addSSHHost(
+	filePath: string,
+	name: string,
+	hostConfig: SSHHostConfig,
+): Promise<void> {
 	// Validate host name
 	const nameError = validateHostName(name);
 	if (nameError) {

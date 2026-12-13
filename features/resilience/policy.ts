@@ -14,7 +14,10 @@ interface RecoveryDependencies {
 }
 
 /** Owns admission and retry policy, not connection implementations or backend selection. */
-export function createSSHResilience(dependencies: RecoveryDependencies, options: SSHResilienceOptions = {}) {
+export function createSSHResilience(
+	dependencies: RecoveryDependencies,
+	options: SSHResilienceOptions = {},
+) {
 	const config = parseResilienceOptions(options);
 	const queues = new Map<string, PQueue>();
 
@@ -63,7 +66,8 @@ export function createSSHResilience(dependencies: RecoveryDependencies, options:
 						{ signal },
 					);
 				} finally {
-					if (queue.pending === 0 && queue.size === 0 && queues.get(key) === queue) queues.delete(key);
+					if (queue.pending === 0 && queue.size === 0 && queues.get(key) === queue)
+						queues.delete(key);
 				}
 			});
 		},

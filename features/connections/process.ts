@@ -18,14 +18,21 @@ const SSH_HELPER_TIMEOUT_MS = 30_000;
 /** Outcome of an ssh process that ran to completion, failed, or was cut short; stderr is trimmed. */
 export type SshResult = Pick<ptree.ExecResult, "exitCode" | "stderr" | "exitError">;
 /** {@link SshResult} plus the trimmed stdout. */
-export type SshCaptureResult = Pick<ptree.ExecResult, "exitCode" | "stdout" | "stderr" | "exitError">;
+export type SshCaptureResult = Pick<
+	ptree.ExecResult,
+	"exitCode" | "stdout" | "stderr" | "exitError"
+>;
 
 /** Throw the same `AbortError` shape `untilAborted` produces when `signal` has already aborted. */
 export function throwIfAborted(signal: AbortSignal | undefined): void {
 	if (signal?.aborted) throw new AbortError(signal);
 }
 
-function execSsh(args: string[], timeoutMs: number, signal: AbortSignal | undefined): Promise<ptree.ExecResult> {
+function execSsh(
+	args: string[],
+	timeoutMs: number,
+	signal: AbortSignal | undefined,
+): Promise<ptree.ExecResult> {
 	// Never launch for a caller that has already gone away.
 	throwIfAborted(signal);
 	return ptree.exec(["ssh", ...args], {

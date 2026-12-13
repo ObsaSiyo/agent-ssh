@@ -14,15 +14,25 @@ export const spawnSftpSubsystem: RemoteSubsystemRunner = async (target, opts) =>
 	throwIfAborted(signal);
 	try {
 		// Reuse an existing omp master, but do not create an untracked persistent master from a subsystem.
-		return ptree.spawn(["ssh", "-s", ...(owner === "omp" ? ["-o", "ControlMaster=no"] : []), ...args], {
-			stdin: "pipe",
-			signal,
-		});
+		return ptree.spawn(
+			["ssh", "-s", ...(owner === "omp" ? ["-o", "ControlMaster=no"] : []), ...args],
+			{
+				stdin: "pipe",
+				signal,
+			},
+		);
 	} catch (error) {
 		if (isEnoent(error))
-			throw new SSHConnectionError("unavailable", target.name, "ssh binary not found on PATH", "", null, {
-				cause: error,
-			});
+			throw new SSHConnectionError(
+				"unavailable",
+				target.name,
+				"ssh binary not found on PATH",
+				"",
+				null,
+				{
+					cause: error,
+				},
+			);
 		throw error;
 	}
 };

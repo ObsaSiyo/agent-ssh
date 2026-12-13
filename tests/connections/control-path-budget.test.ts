@@ -32,10 +32,16 @@ it.each([
 	[longProfile, "darwin", 501, true],
 	[longProfile, "win32", 501, false],
 	[longProfile, "darwin", undefined, false],
-] as const)("chooses a control dir for %s on %s with uid %s", (canonicalDir, platform, uid, shared) => {
-	const dir = shared ? "/tmp/omp-5434354bc38f9a50fbbd" : canonicalDir;
-	expect(resolveSshControlDir({ canonicalDir, platform, uid, tmpBase: "/tmp" })).toEqual({ dir, shared });
-});
+] as const)(
+	"chooses a control dir for %s on %s with uid %s",
+	(canonicalDir, platform, uid, shared) => {
+		const dir = shared ? "/tmp/omp-5434354bc38f9a50fbbd" : canonicalDir;
+		expect(resolveSshControlDir({ canonicalDir, platform, uid, tmpBase: "/tmp" })).toEqual({
+			dir,
+			shared,
+		});
+	},
+);
 
 describe("ownerPrivateDirError", () => {
 	const ok = { isSymlink: false, isDir: true, uid: 501, mode: 0o700 };
@@ -81,6 +87,8 @@ describe("assertOwnerPrivateDir", () => {
 		using root = TempDir.createSync("omp-ssh-guard-");
 		const file = root.join("ctl");
 		fs.writeFileSync(file, "");
-		expect(() => assertOwnerPrivateDir(file, "SSH control directory")).toThrow("is not a directory");
+		expect(() => assertOwnerPrivateDir(file, "SSH control directory")).toThrow(
+			"is not a directory",
+		);
 	});
 });

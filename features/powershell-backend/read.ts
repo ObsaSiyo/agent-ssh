@@ -49,11 +49,16 @@ export async function windowsRead(
 		if (forEdit) {
 			if (code === MISSING) throw new RemoteEditPathError("missing");
 			if (code === DIRECTORY) throw new RemoteEditPathError("directory");
-			if (code === SYMLINK) throw new RemoteEditPathError("symlink", new TextDecoder().decode(bytes) || undefined);
+			if (code === SYMLINK)
+				throw new RemoteEditPathError("symlink", new TextDecoder().decode(bytes) || undefined);
 			if (code === SPECIAL) throw new RemoteEditPathError("special");
 		}
-		if (code === MISSING) throw Object.assign(new Error(`ssh://: no such file: ${path}`), { code: "ENOENT" });
+		if (code === MISSING)
+			throw Object.assign(new Error(`ssh://: no such file: ${path}`), { code: "ENOENT" });
 		throw new Error(`ssh://: Windows read failed (exit ${code}): ${path}`);
 	}
-	return { bytes: bytes.length > maxBytes ? bytes.subarray(0, maxBytes) : bytes, truncated: bytes.length > maxBytes };
+	return {
+		bytes: bytes.length > maxBytes ? bytes.subarray(0, maxBytes) : bytes,
+		truncated: bytes.length > maxBytes,
+	};
 }

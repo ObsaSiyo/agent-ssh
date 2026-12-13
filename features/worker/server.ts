@@ -2,7 +2,10 @@ import type { SSHWorkerServerDependencies } from "../../contracts/worker";
 import { LineFrames, MAX_FRAME } from "../../utils/line-frames";
 import { requestSchema } from "../../contracts/worker-schema";
 
-export function runSSHWorker({ runOperation, closeConnections }: SSHWorkerServerDependencies): void {
+export function runSSHWorker({
+	runOperation,
+	closeConnections,
+}: SSHWorkerServerDependencies): void {
 	const active = new Map<string, { controller: AbortController; done: Promise<void> }>();
 	let stopping = false;
 	function send(message: unknown): void {
@@ -15,14 +18,19 @@ export function runSSHWorker({ runOperation, closeConnections }: SSHWorkerServer
 		send({
 			type: "error",
 			id,
-			error: { name: e.name, message: e.message.slice(0, 8192), code: "code" in e ? String(e.code) : undefined },
+			error: {
+				name: e.name,
+				message: e.message.slice(0, 8192),
+				code: "code" in e ? String(e.code) : undefined,
+			},
 		});
 	}
 	async function shutdown(): Promise<void> {
 		if (stopping) return;
 		stopping = true;
 		process.stdin.destroy();
-		for (const request of active.values()) request.controller.abort(new Error("SSH worker shutting down"));
+		for (const request of active.values())
+			request.controller.abort(new Error("SSH worker shutting down"));
 		await Promise.allSettled([...active.values()].map(request => request.done));
 		await closeConnections();
 	}
@@ -45,13 +53,19 @@ export function runSSHWorker({ runOperation, closeConnections }: SSHWorkerServer
 		}
 		const controller = new AbortController();
 		let lastProgress = 0;
-		const done = runOperation(request.op, request.params, request.cwd, controller.signal, progress => {
-			const now = Date.now();
-			if (now - lastProgress >= 100 || progress.bytesTransferred === progress.totalBytes) {
-				lastProgress = now;
-				send({ type: "progress", id: request.id, progress });
-			}
-		})
+		const done = runOperation(
+			request.op,
+			request.params,
+			request.cwd,
+			controller.signal,
+			progress => {
+				const now = Date.now();
+				if (now - lastProgress >= 100 || progress.bytesTransferred === progress.totalBytes) {
+					lastProgress = now;
+					send({ type: "progress", id: request.id, progress });
+				}
+			},
+		)
 			.then(result => send({ type: "result", id: request.id, result }))
 			.catch(error => failure(request.id, error))
 			.finally(() => active.delete(request.id));

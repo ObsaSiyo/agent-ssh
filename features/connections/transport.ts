@@ -22,15 +22,25 @@ export async function spawnSshCommand(
 	stdin?: Uint8Array,
 ): Promise<ptree.ChildProcess> {
 	const signal = ptree.combineSignals(opts.signal, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-	const args = await buildRemoteCommand(target, remoteCommand, { ...(stdin ? { allowStdin: true } : {}), signal });
+	const args = await buildRemoteCommand(target, remoteCommand, {
+		...(stdin ? { allowStdin: true } : {}),
+		signal,
+	});
 	throwIfAborted(signal);
 	try {
 		return ptree.spawn(["ssh", ...args], { ...(stdin ? { stdin } : {}), signal });
 	} catch (error) {
 		if (isEnoent(error)) {
-			throw new SSHConnectionError("unavailable", target.name, "ssh binary not found on PATH", "", null, {
-				cause: error,
-			});
+			throw new SSHConnectionError(
+				"unavailable",
+				target.name,
+				"ssh binary not found on PATH",
+				"",
+				null,
+				{
+					cause: error,
+				},
+			);
 		}
 		throw error;
 	}

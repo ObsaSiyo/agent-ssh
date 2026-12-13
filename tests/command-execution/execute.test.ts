@@ -16,14 +16,18 @@ describe("composed remote command execution", () => {
 		});
 	});
 	it("interrupts excessive output instead of silently truncating it", async () => {
-		await expect(executeRemoteCommand(target, "printf '1234'", { maxBytes: 3 })).rejects.toThrow("output limit");
-	});
-	it("surfaces remote command failures without replaying", async () => {
-		await expect(executeRemoteCommand(target, "printf 'failed-command' >&2; exit 7")).rejects.toThrow(
-			"failed-command",
+		await expect(executeRemoteCommand(target, "printf '1234'", { maxBytes: 3 })).rejects.toThrow(
+			"output limit",
 		);
 	});
+	it("surfaces remote command failures without replaying", async () => {
+		await expect(
+			executeRemoteCommand(target, "printf 'failed-command' >&2; exit 7"),
+		).rejects.toThrow("failed-command");
+	});
 	it("rejects pre-aborted commands before execution", async () => {
-		await expect(executeRemoteCommand(target, "exit 0", { signal: AbortSignal.abort() })).rejects.toThrow();
+		await expect(
+			executeRemoteCommand(target, "exit 0", { signal: AbortSignal.abort() }),
+		).rejects.toThrow();
 	});
 });

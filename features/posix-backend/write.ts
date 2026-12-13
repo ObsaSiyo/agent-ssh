@@ -22,7 +22,9 @@ export async function writeRemoteFile(
 ): Promise<void> {
 	const shell = await resolvePosixShell(deps, target, opts);
 	if (remotePath.endsWith("/")) {
-		throw new Error("ssh://: destination is a directory path (trailing '/'); ssh:// write requires a file path");
+		throw new Error(
+			"ssh://: destination is a directory path (trailing '/'); ssh:// write requires a file path",
+		);
 	}
 	const command =
 		stageWrite(remotePath, content.length, true) +

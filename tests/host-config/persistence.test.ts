@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import { TempDir } from "@oh-my-pi/pi-utils";
-import { addSSHHost, readSSHConfigFile, removeSSHHost, writeSSHConfigFile } from "../../index";
+import { addSSHHost, readSSHConfigFile, removeSSHHost, writeSSHConfigFile } from "../../src/index";
 
 describe("SSH configuration persistence", () => {
 	it("preserves simultaneous additions and removals", async () => {
@@ -20,7 +20,9 @@ describe("SSH configuration persistence", () => {
 				host3: { host: "remote3" },
 			},
 		});
-		expect((await fs.readdir(dir.path())).filter(name => !name.endsWith(".lock"))).toEqual(["ssh.json"]);
+		expect((await fs.readdir(dir.path())).filter(name => !name.endsWith(".lock"))).toEqual([
+			"ssh.json",
+		]);
 	});
 
 	it("allows exactly one concurrent addition of the same name and releases the failed operation's lock", async () => {
@@ -35,7 +37,9 @@ describe("SSH configuration persistence", () => {
 		expect(rejected?.status === "rejected" && rejected.reason.message).toContain("already exists");
 		const winner = results[0].status === "fulfilled" ? "one" : "two";
 		await addSSHHost(file, "next", { host: "three" });
-		expect(await readSSHConfigFile(file)).toEqual({ hosts: { same: { host: winner }, next: { host: "three" } } });
+		expect(await readSSHConfigFile(file)).toEqual({
+			hosts: { same: { host: winner }, next: { host: "three" } },
+		});
 	});
 
 	it("does not lose updates made by separate processes", async () => {
@@ -62,28 +66,39 @@ describe("SSH configuration persistence", () => {
 		for (const result of results) expect(result).toEqual({ exitCode: 0, stderr: "" });
 		expect((await readSSHConfigFile(file)).hosts).toEqual(
 			Object.fromEntries(
-				Array.from({ length: 6 }, (_, i) => [`worker${Math.floor(i / 2)}-${i % 2}`, { host: "remote" }]),
+				Array.from({ length: 6 }, (_, i) => [
+					`worker${Math.floor(i / 2)}-${i % 2}`,
+					{ host: "remote" },
+				]),
 			),
 		);
 	});
 
-	it.skipIf(process.platform === "win32")("shares a lock through file and parent-directory symlinks", async () => {
-		using dir = TempDir.createSync("ssh-config-alias-");
-		const real = dir.join("real");
-		const alias = dir.join("alias");
-		await fs.mkdir(real);
-		await fs.symlink(real, alias);
-		const file = `${real}/ssh.json`;
-		await Promise.all([
-			addSSHHost(file, "first", { host: "one" }),
-			addSSHHost(`${alias}/ssh.json`, "second", { host: "two" }),
-		]);
-		const link = dir.join("linked.json");
-		await fs.symlink(file, link);
-		await Promise.all([removeSSHHost(file, "first"), addSSHHost(link, "third", { host: "three" })]);
-		expect(await readSSHConfigFile(link)).toEqual({ hosts: { second: { host: "two" }, third: { host: "three" } } });
-		expect((await fs.lstat(link)).isSymbolicLink()).toBe(true);
-	});
+	it.skipIf(process.platform === "win32")(
+		"shares a lock through file and parent-directory symlinks",
+		async () => {
+			using dir = TempDir.createSync("ssh-config-alias-");
+			const real = dir.join("real");
+			const alias = dir.join("alias");
+			await fs.mkdir(real);
+			await fs.symlink(real, alias);
+			const file = `${real}/ssh.json`;
+			await Promise.all([
+				addSSHHost(file, "first", { host: "one" }),
+				addSSHHost(`${alias}/ssh.json`, "second", { host: "two" }),
+			]);
+			const link = dir.join("linked.json");
+			await fs.symlink(file, link);
+			await Promise.all([
+				removeSSHHost(file, "first"),
+				addSSHHost(link, "third", { host: "three" }),
+			]);
+			expect(await readSSHConfigFile(link)).toEqual({
+				hosts: { second: { host: "two" }, third: { host: "three" } },
+			});
+			expect((await fs.lstat(link)).isSymbolicLink()).toBe(true);
+		},
+	);
 
 	it("preserves the destination and cleans temporary files when replacement fails", async () => {
 		using dir = TempDir.createSync("ssh-config-failure-");
@@ -92,7 +107,9 @@ describe("SSH configuration persistence", () => {
 		await fs.writeFile(`${file}/keep`, "original");
 		await expect(writeSSHConfigFile(file, { hosts: {} })).rejects.toThrow();
 		expect(await fs.readFile(`${file}/keep`, "utf8")).toBe("original");
-		expect((await fs.readdir(dir.path())).filter(name => !name.endsWith(".lock"))).toEqual(["ssh.json"]);
+		expect((await fs.readdir(dir.path())).filter(name => !name.endsWith(".lock"))).toEqual([
+			"ssh.json",
+		]);
 		await fs.rm(file, { recursive: true });
 		await addSSHHost(file, "recovered", { host: "remote" });
 		expect(await readSSHConfigFile(file)).toEqual({ hosts: { recovered: { host: "remote" } } });

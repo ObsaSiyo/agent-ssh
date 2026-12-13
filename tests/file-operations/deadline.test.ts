@@ -5,7 +5,13 @@ import type { RemoteConnections, RemoteOperationOptions } from "../../contracts/
 import { createFileOperations } from "../../features/file-operations/operations";
 
 const target: SSHConnectionTarget = { name: "deadline-host", host: "deadline.invalid" };
-const linux: SSHHostInfo = { version: 4, os: "linux", shell: "sh", transferShell: "sh", compatEnabled: false };
+const linux: SSHHostInfo = {
+	version: 4,
+	os: "linux",
+	shell: "sh",
+	transferShell: "sh",
+	compatEnabled: false,
+};
 
 /** Resolve after `ms`, or reject with the signal's reason as soon as it aborts. */
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -42,7 +48,11 @@ function harness(setupMs = 0) {
 			calls.home++;
 			return "/home/me";
 		},
-		async read(_t: SSHConnectionTarget, _p: string, opts: RemoteOperationOptions & { maxBytes: number }) {
+		async read(
+			_t: SSHConnectionTarget,
+			_p: string,
+			opts: RemoteOperationOptions & { maxBytes: number },
+		) {
 			calls.read++;
 			seen.transferStartedAt = performance.now();
 			// A transfer that never finishes on its own: only the operation deadline can end it.
@@ -90,7 +100,9 @@ describe("ssh file operation deadlines", () => {
 			.catch((error: unknown) => error);
 		expect(failure).toMatchObject({ name: "AbortError", cause: reason });
 		expect(
-			await operations.readRemoteFile(target, "/x", { maxBytes: 1, signal: controller.signal }).catch(e => e),
+			await operations
+				.readRemoteFile(target, "/x", { maxBytes: 1, signal: controller.signal })
+				.catch(e => e),
 		).toMatchObject({
 			cause: reason,
 		});
@@ -101,9 +113,15 @@ describe("ssh file operation deadlines", () => {
 		const { operations, calls } = harness(400);
 		const controller = new AbortController();
 		const reason = new Error("user cancelled");
-		const pending = operations.readRemoteFile(target, "/x", { maxBytes: 1, signal: controller.signal });
+		const pending = operations.readRemoteFile(target, "/x", {
+			maxBytes: 1,
+			signal: controller.signal,
+		});
 		setTimeout(() => controller.abort(reason), 50);
-		expect(await pending.catch((error: unknown) => error)).toMatchObject({ name: "AbortError", cause: reason });
+		expect(await pending.catch((error: unknown) => error)).toMatchObject({
+			name: "AbortError",
+			cause: reason,
+		});
 		await sleep(450);
 		expect(calls.read).toBe(0);
 		expect(calls.ensureHostInfo).toBe(0);

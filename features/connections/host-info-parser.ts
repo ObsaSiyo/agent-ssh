@@ -1,25 +1,21 @@
 import { logger } from "@oh-my-pi/pi-utils";
-import type { SSHConnectionTarget, SSHHostInfo, SSHHostOs, SSHHostShell } from "../../contracts/connections";
+import { z } from "zod";
+import type { SSHConnectionTarget, SSHHostInfo, SSHHostShell } from "../../contracts/connections";
 
 export const HOST_INFO_VERSION = 4;
 
-function parseOs(value: unknown): SSHHostOs | null {
-	if (typeof value !== "string") return null;
-	const normalized = value.trim().toLowerCase();
-	switch (normalized) {
-		case "windows":
-			return "windows";
-		case "linux":
-			return "linux";
-		case "macos":
-		case "darwin":
-			return "macos";
-		case "unknown":
-			return "unknown";
-		default:
-			return null;
-	}
-}
+const osSchema = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.transform(value => (value === "darwin" ? "macos" : value))
+	.pipe(z.enum(["windows", "linux", "macos", "unknown"]))
+	.catch("unknown");
+const compatShellSchema = z.enum(["bash", "sh"]).optional().catch(undefined);
+const transferShellSchema = z.enum(["sh", "bash", "zsh"]).optional().catch(undefined);
+const compatEnabledSchema = z.boolean().catch(false);
+// Preserve legacy numeric versions; refresh policy, not parsing, decides whether they are current.
+const versionSchema = z.custom<number>(value => typeof value === "number").catch(0);
 
 export function parseShell(value: unknown): SSHHostShell | null {
 	if (typeof value !== "string") return null;
@@ -33,18 +29,9 @@ export function parseShell(value: unknown): SSHHostShell | null {
 	// but are non-POSIX (csh/tcsh history-expand `!`), so they fall through to
 	// "unknown" and are refused by the ssh:// transfer guard.
 	const base = normalized.slice(normalized.lastIndexOf("/") + 1);
-	if (base === "sh" || base === "dash" || base === "ash" || base === "ksh" || base === "mksh") return "sh";
+	if (base === "sh" || base === "dash" || base === "ash" || base === "ksh" || base === "mksh")
+		return "sh";
 	return "unknown";
-}
-
-function parseCompatShell(value: unknown): "bash" | "sh" | undefined {
-	if (value === "bash" || value === "sh") return value;
-	return undefined;
-}
-
-function parseTransferShell(value: unknown): SSHHostInfo["transferShell"] {
-	if (value === "sh" || value === "bash" || value === "zsh") return value;
-	return undefined;
 }
 
 export function applyCompatOverride(host: SSHConnectionTarget, info: SSHHostInfo): SSHHostInfo {
@@ -55,7 +42,8 @@ export function applyCompatOverride(host: SSHConnectionTarget, info: SSHHostInfo
 			: info.os === "windows" && info.shell === "sh"
 				? "sh"
 				: undefined);
-	const compatEnabled = host.compat === false ? false : info.os === "windows" && compatShell !== undefined;
+	const compatEnabled =
+		host.compat === false ? false : info.os === "windows" && compatShell !== undefined;
 	if (host.compat === true && !compatShell) {
 		logger.warn("SSH compat requested but no compatible shell detected", {
 			host: host.name,
@@ -74,19 +62,13 @@ export function applyCompatOverride(host: SSHConnectionTarget, info: SSHHostInfo
 export function parseHostInfo(value: unknown): SSHHostInfo | null {
 	if (!value || typeof value !== "object") return null;
 	const record = value as Record<string, unknown>;
-	const os = parseOs(record.os) ?? "unknown";
-	const shell = parseShell(record.shell) ?? "unknown";
-	const compatShell = parseCompatShell(record.compatShell);
-	const transferShell = parseTransferShell(record.transferShell);
-	const compatEnabled = typeof record.compatEnabled === "boolean" ? record.compatEnabled : false;
-	const version = typeof record.version === "number" ? record.version : 0;
 	return {
-		version,
-		os,
-		shell,
-		transferShell,
-		compatShell,
-		compatEnabled,
+		version: versionSchema.parse(record.version),
+		os: osSchema.parse(record.os),
+		shell: parseShell(record.shell) ?? "unknown",
+		transferShell: transferShellSchema.parse(record.transferShell),
+		compatShell: compatShellSchema.parse(record.compatShell),
+		compatEnabled: compatEnabledSchema.parse(record.compatEnabled),
 	};
 }
 

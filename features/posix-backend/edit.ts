@@ -4,7 +4,11 @@ import { quotePosixArgument } from "../../utils/shell-quote";
 import { wrapInPosixShell } from "@ssh/utils/posix-shell";
 import { resolvePosixShell } from "./shell";
 import { ptree } from "@oh-my-pi/pi-utils";
-import type { RemoteFileReadOptions, RemoteFileReadResult, RemoteFileWriteOptions } from "../../contracts/files";
+import type {
+	RemoteFileReadOptions,
+	RemoteFileReadResult,
+	RemoteFileWriteOptions,
+} from "../../contracts/files";
 import { stageWrite, commitRegularFile } from "./write-script";
 import {
 	RemoteEditPathError,

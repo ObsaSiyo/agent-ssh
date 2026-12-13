@@ -1,4 +1,10 @@
-export type SSHConnectionErrorKind = "authentication" | "host-key" | "timeout" | "network" | "unavailable" | "unknown";
+export type SSHConnectionErrorKind =
+	| "authentication"
+	| "host-key"
+	| "timeout"
+	| "network"
+	| "unavailable"
+	| "unknown";
 
 /** Connection diagnostics without discarding OpenSSH's stderr or the original process error. */
 export class SSHConnectionError extends Error {

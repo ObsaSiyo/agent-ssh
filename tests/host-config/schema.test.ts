@@ -8,7 +8,7 @@ import {
 	writeSSHConfigFile,
 	type SSHConfigFile,
 	type SSHHostConfig,
-} from "../../index";
+} from "../../src/index";
 
 const invalidConfigs: unknown[] = [
 	null,
@@ -63,7 +63,12 @@ describe("SSH configuration schema boundaries", () => {
 			hosts: { first: { host: "remote", port: 1, compat: false, extension: { tags: ["keep"] } } },
 		};
 		await writeSSHConfigFile(file, original);
-		await addSSHHost(file, "second", { host: "other", port: 65535, description: "保存", custom: [1, 2] });
+		await addSSHHost(file, "second", {
+			host: "other",
+			port: 65535,
+			description: "保存",
+			custom: [1, 2],
+		});
 		expect((await readSSHConfigFile(file)).hosts?.second).toEqual({
 			host: "other",
 			port: 65535,
@@ -78,7 +83,9 @@ describe("SSH configuration schema boundaries", () => {
 		"rejects invalid additions before creating directories: %j",
 		async host => {
 			using dir = TempDir.createSync("ssh-schema-add-");
-			await expect(addSSHHost(dir.join("nested", "ssh.json"), "host", host as SSHHostConfig)).rejects.toThrow();
+			await expect(
+				addSSHHost(dir.join("nested", "ssh.json"), "host", host as SSHHostConfig),
+			).rejects.toThrow();
 			expect(await fs.readdir(dir.path())).toEqual([]);
 		},
 	);
@@ -89,7 +96,9 @@ describe("SSH configuration schema boundaries", () => {
 		await writeSSHConfigFile(file, { hosts: {} });
 		await expect(removeSSHHost(file, "constructor")).rejects.toThrow(/not found/);
 		await addSSHHost(file, "constructor", { host: "remote" });
-		expect(Object.getOwnPropertyDescriptor((await readSSHConfigFile(file)).hosts!, "constructor")?.value).toEqual({
+		expect(
+			Object.getOwnPropertyDescriptor((await readSSHConfigFile(file)).hosts!, "constructor")?.value,
+		).toEqual({
 			host: "remote",
 		});
 		await removeSSHHost(file, "constructor");

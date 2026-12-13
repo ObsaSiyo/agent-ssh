@@ -5,19 +5,34 @@ const common = z.object({
 	username: z.string().min(1).optional(),
 	port: z.number().int().min(1).max(65535).optional(),
 	keyPath: z.string().min(1).optional(),
-	configFile: z.string().min(1).optional().describe("Optional agent-ssh JSON host configuration file"),
+	configFile: z
+		.string()
+		.min(1)
+		.optional()
+		.describe("Optional agent-ssh JSON host configuration file"),
 	hostKeyPolicy: z.enum(["strict", "accept-new", "ssh-config"]).default("strict"),
 	transport: z.enum(["shell", "sftp"]).default("shell"),
 	timeoutMs: z.number().int().min(1).max(300000).default(30000),
 });
-const remotePath = z.string().regex(/^\/[^\0]*$/, "Use an absolute remote path, including /C:/... for Windows");
+const remotePath = z
+	.string()
+	.regex(/^\/[^\0]*$/, "Use an absolute remote path, including /C:/... for Windows");
 const encoding = z.enum(["utf8", "base64"]).default("utf8");
 export const operationSchemas = {
 	read: common
-		.extend({ path: remotePath, maxBytes: z.number().int().min(0).max(1048576).default(65536), encoding })
+		.extend({
+			path: remotePath,
+			maxBytes: z.number().int().min(0).max(1048576).default(65536),
+			encoding,
+		})
 		.strict(),
 	write: common
-		.extend({ path: remotePath, content: z.string().max(1398104), encoding, atomic: z.boolean().default(false) })
+		.extend({
+			path: remotePath,
+			content: z.string().max(1398104),
+			encoding,
+			atomic: z.boolean().default(false),
+		})
 		.strict(),
 	edit: common
 		.extend({
@@ -32,7 +47,10 @@ export const operationSchemas = {
 	stat: common.extend({ path: remotePath }).strict(),
 	home: common.strict(),
 	exec: common
-		.extend({ command: z.string().min(1).max(32768), maxBytes: z.number().int().min(1).max(1048576).default(65536) })
+		.extend({
+			command: z.string().min(1).max(32768),
+			maxBytes: z.number().int().min(1).max(1048576).default(65536),
+		})
 		.strict(),
 	upload: common
 		.extend({ path: remotePath, localPath: z.string().min(1), atomic: z.boolean().default(false) })

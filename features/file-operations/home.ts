@@ -8,7 +8,10 @@ export function createHomeCache(resolveBackend: BackendResolver) {
 	const homes = new Map<string, string>();
 	return {
 		// Scoped first: an aborted request must not be answered from the cache or start work.
-		remoteHomeDirectory(target: SSHConnectionTarget, opts: RemoteOperationOptions = {}): Promise<string> {
+		remoteHomeDirectory(
+			target: SSHConnectionTarget,
+			opts: RemoteOperationOptions = {},
+		): Promise<string> {
 			return runScoped(opts, async ({ setup, transfer }) => {
 				const key = `${opts.transport ?? "shell"}:${sshTargetKey(target)}`;
 				const cached = homes.get(key);

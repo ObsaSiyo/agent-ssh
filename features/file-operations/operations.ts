@@ -13,7 +13,12 @@ interface FileOperationDependencies {
 	sftp: RemoteFileBackend;
 }
 
-export function createFileOperations({ connections, posix, powershell, sftp }: FileOperationDependencies) {
+export function createFileOperations({
+	connections,
+	posix,
+	powershell,
+	sftp,
+}: FileOperationDependencies) {
 	/** `opts` is the setup scope: only the outer signal, so every phase shares one deadline. */
 	async function resolveBackend(target: SSHConnectionTarget, opts: RemoteOperationOptions = {}) {
 		if (opts.transport === "sftp") return sftp;
@@ -29,7 +34,12 @@ export function createFileOperations({ connections, posix, powershell, sftp }: F
 				(await resolveBackend(target, setup)).read(target, path, transfer),
 			);
 		},
-		writeRemoteFile(target: SSHConnectionTarget, path: string, content: Uint8Array, opts: RemoteFileWriteOptions) {
+		writeRemoteFile(
+			target: SSHConnectionTarget,
+			path: string,
+			content: Uint8Array,
+			opts: RemoteFileWriteOptions,
+		) {
 			return runScoped(opts, async ({ setup, transfer }) =>
 				(await resolveBackend(target, setup)).write(target, path, content, transfer),
 			);
@@ -47,7 +57,13 @@ export function createFileOperations({ connections, posix, powershell, sftp }: F
 			opts: RemoteFileWriteOptions,
 		) {
 			return runScoped(opts, async ({ setup, transfer }) =>
-				(await resolveBackend(target, setup)).updateIfUnchanged(target, path, content, checksum, transfer),
+				(await resolveBackend(target, setup)).updateIfUnchanged(
+					target,
+					path,
+					content,
+					checksum,
+					transfer,
+				),
 			);
 		},
 		statRemotePath(target: SSHConnectionTarget, path: string, opts: RemoteOperationOptions = {}) {

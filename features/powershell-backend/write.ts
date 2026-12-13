@@ -5,7 +5,11 @@ import { exitCode } from "./powershell";
 import { nativePath } from "./paths";
 import { quotePowerShellLiteral } from "@ssh/utils/powershell-quote";
 import { EDIT_GUARD } from "./edit-guard";
-import { RemoteEditPathError, RemoteFileChangedError, RemoteFileBusyError } from "../../contracts/errors";
+import {
+	RemoteEditPathError,
+	RemoteFileChangedError,
+	RemoteFileBusyError,
+} from "../../contracts/errors";
 import {
 	REMOTE_MISSING_EXIT as MISSING,
 	REMOTE_CHANGED_EXIT as CHANGED,
@@ -24,7 +28,8 @@ export async function windowsWrite(
 	opts: RemoteFileWriteOptions,
 	checksum?: string,
 ): Promise<void> {
-	if (path.endsWith("/") || path.endsWith("\\")) throw new Error("ssh://: destination is a directory path");
+	if (path.endsWith("/") || path.endsWith("\\"))
+		throw new Error("ssh://: destination is a directory path");
 	const p = nativePath(path);
 	const token = crypto.randomUUID();
 	const tmp = `${p}.omp-tmp.${token}`;
@@ -108,7 +113,8 @@ try {
 		if (code === CHANGED) throw new RemoteFileChangedError(path);
 		if (code === MISSING) throw new RemoteEditPathError("missing");
 		if (code === DIRECTORY) throw new RemoteEditPathError("directory");
-		if (code === SYMLINK) throw new RemoteEditPathError("symlink", new TextDecoder().decode(out) || undefined);
+		if (code === SYMLINK)
+			throw new RemoteEditPathError("symlink", new TextDecoder().decode(out) || undefined);
 		if (code === SPECIAL) throw new RemoteEditPathError("special");
 	}
 	throw new Error(`ssh://: Windows write failed (exit ${code}): ${path}`);

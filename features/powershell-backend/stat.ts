@@ -20,6 +20,7 @@ export async function windowsStat(
 	using child = await run(target, body, opts);
 	const result = new TextDecoder().decode(await child.bytes());
 	await child.exitedCleanly;
-	if (result === "file" || result === "directory" || result === "other" || result === "missing") return result;
+	if (result === "file" || result === "directory" || result === "other" || result === "missing")
+		return result;
 	throw new Error(`ssh://: invalid Windows stat result: ${result}`);
 }

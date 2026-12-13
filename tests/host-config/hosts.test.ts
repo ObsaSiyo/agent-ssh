@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import { TempDir } from "@oh-my-pi/pi-utils";
-import { addSSHHost, readSSHConfigFile, removeSSHHost } from "../../index";
+import { addSSHHost, readSSHConfigFile, removeSSHHost } from "../../src/index";
 
 describe("SSH host configuration", () => {
 	let dir: TempDir;
@@ -44,8 +44,11 @@ describe("SSH host configuration", () => {
 		expect(await readSSHConfigFile(config)).toEqual({ hosts: { recovered: { host: "remote" } } });
 	});
 
-	it.each(["", "../escape", "has space"])("rejects invalid host name %j before creating files", async name => {
-		await expect(addSSHHost(config, name, { host: "remote" })).rejects.toThrow(/Host name/);
-		expect(await fs.readdir(dir.path())).toEqual([]);
-	});
+	it.each(["", "../escape", "has space"])(
+		"rejects invalid host name %j before creating files",
+		async name => {
+			await expect(addSSHHost(config, name, { host: "remote" })).rejects.toThrow(/Host name/);
+			expect(await fs.readdir(dir.path())).toEqual([]);
+		},
+	);
 });
